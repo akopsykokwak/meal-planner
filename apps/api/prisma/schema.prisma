@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+  SNACK
+}
+
+model Recipe {
+  id          String   @id @default(cuid())
+  name        String
+  emoji       String
+  photoUrl    String?
+  prepMinutes Int?
+  cookMinutes Int?
+  servings    Int?
+  mealType    MealType
+
+  ingredients  RecipeIngredient[]
+  steps        RecipeStep[]
+  tags         RecipeTag[]
+  plannedMeals PlannedMeal[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([mealType])
+}
+
+model RecipeIngredient {
+  id       String @id @default(cuid())
+  recipeId String
+  recipe   Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  name     String
+  quantity Float
+  unit     String
+  order    Int
+
+  @@index([recipeId])
+}
+
+model RecipeStep {
+  id       String @id @default(cuid())
+  recipeId String
+  recipe   Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  order    Int
+  text     String
+
+  @@index([recipeId])
+}
+
+model Tag {
+  id       String @id @default(cuid())
+  name     String @unique
+  colorKey String
+
+  recipes RecipeTag[]
+}
+
+model RecipeTag {
+  recipeId String
+  tagId    String
+  recipe   Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  tag      Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([recipeId, tagId])
+}
+
+model PlannedMeal {
+  id         String   @id @default(cuid())
+  date       String
+  mealType   MealType
+  recipeId   String
+  recipe     Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  multiplier Int      @default(1)
+  createdAt  DateTime @default(now())
+
+  @@index([date, mealType])
+}
+
+model ShoppingListItemCheck {
+  id             String   @id @default(cuid())
+  weekStart      String
+  ingredientName String
+  unit           String
+  checked        Boolean  @default(false)
+  updatedAt      DateTime @updatedAt
+
+  @@unique([weekStart, ingredientName, unit])
+}
