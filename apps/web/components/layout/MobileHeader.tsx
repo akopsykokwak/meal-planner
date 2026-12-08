@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LogoutButton } from "@/components/auth/LogoutButton";
 
 export function MobileHeader() {
   return (
@@ -12,13 +13,16 @@ export function MobileHeader() {
           <p className="text-xs text-muted">Mange bien, vis bien</p>
         </div>
       </div>
-      <Link
-        href="/courses"
-        aria-label="Liste de courses"
-        className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-card"
-      >
-        🛒
-      </Link>
+      <div className="flex items-center gap-2">
+        <Link
+          href="/courses"
+          aria-label="Liste de courses"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-accent-foreground shadow-card"
+        >
+          🛒
+        </Link>
+        <LogoutButton variant="header" />
+      </div>
     </header>
   );
 }

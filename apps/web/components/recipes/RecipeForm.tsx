@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
-import { createRecipeSchema, MEAL_TYPES, MEAL_TYPE_LABELS, type CreateRecipeInput } from "shared";
+import { createRecipeSchema, MEAL_TYPES, MEAL_TYPE_LABELS, type CreateRecipeFormValues, type CreateRecipeInput } from "shared";
 import { ApiError, assetUrl, uploadPhoto } from "@/lib/api-client";
 import { useCreateRecipe, useUpdateRecipe } from "@/hooks/useRecipes";
 import { useTags } from "@/hooks/useTags";
@@ -14,7 +14,7 @@ import { TagPicker } from "./TagPicker";
 
 type RecipeFormProps = { mode: "create" } | { mode: "edit"; recipe: Recipe };
 
-function toDefaultValues(props: RecipeFormProps): CreateRecipeInput {
+function toDefaultValues(props: RecipeFormProps): CreateRecipeFormValues {
   if (props.mode === "edit") {
     const { recipe } = props;
     return {
@@ -48,7 +48,7 @@ export function RecipeForm(props: RecipeFormProps) {
   const [photoUploading, setPhotoUploading] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const form = useForm<CreateRecipeInput>({
+  const form = useForm<CreateRecipeFormValues, unknown, CreateRecipeInput>({
     resolver: zodResolver(createRecipeSchema),
     defaultValues: toDefaultValues(props),
   });
@@ -175,7 +175,7 @@ export function RecipeForm(props: RecipeFormProps) {
         <span className="font-medium text-ink">Tags</span>
         <TagPicker
           tags={tags}
-          selectedIds={form.watch("tagIds")}
+          selectedIds={form.watch("tagIds") ?? []}
           onChange={(ids) => form.setValue("tagIds", ids, { shouldDirty: true })}
         />
       </div>

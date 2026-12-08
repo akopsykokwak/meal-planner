@@ -16,7 +16,7 @@ export async function shoppingListRoutes(app: FastifyInstance) {
     const dates = getWeekDates(weekStart);
 
     const meals = await prisma.plannedMeal.findMany({
-      where: { date: { in: dates } },
+      where: { userId: request.userId, date: { in: dates } },
       include: { recipe: { include: { ingredients: true } } },
     });
 
@@ -32,7 +32,7 @@ export async function shoppingListRoutes(app: FastifyInstance) {
     const aggregated = aggregateShoppingList(ingredientInputs);
 
     const checks = await prisma.shoppingListItemCheck.findMany({
-      where: { weekStart, checked: true },
+      where: { userId: request.userId, weekStart, checked: true },
     });
     const checkedKeys = new Set(checks.map((check) => `${check.ingredientName} ${check.unit}`));
 
@@ -50,8 +50,10 @@ export async function shoppingListRoutes(app: FastifyInstance) {
     const unit = parsed.data.unit.trim().toLowerCase();
 
     const item = await prisma.shoppingListItemCheck.upsert({
-      where: { weekStart_ingredientName_unit: { weekStart, ingredientName, unit } },
-      create: { weekStart, ingredientName, unit, checked },
+      where: {
+        userId_weekStart_ingredientName_unit: { userId: request.userId, weekStart, ingredientName, unit },
+      },
+      create: { userId: request.userId, weekStart, ingredientName, unit, checked },
       update: { checked },
     });
 

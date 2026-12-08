@@ -7,3 +7,24 @@ allowBuilds:
   '@prisma/engines': true
   esbuild: true
   prisma: true
+
+minimumReleaseAgeExclude:
+  - '@typescript-eslint/eslint-plugin@8.75.0'
+  - '@typescript-eslint/parser@8.75.0'
+  - '@typescript-eslint/project-service@8.75.0'
+  - '@typescript-eslint/scope-manager@8.75.0'
+  - '@typescript-eslint/tsconfig-utils@8.75.0'
+  - '@typescript-eslint/type-utils@8.75.0'
+  - '@typescript-eslint/types@8.75.0'
+  - '@typescript-eslint/typescript-estree@8.75.0'
+  - '@typescript-eslint/utils@8.75.0'
+  - '@typescript-eslint/visitor-keys@8.75.0'
+  - typescript-eslint@8.75.0
+
+# Versions corrigées de dépendances transitives vulnérables, figées par leurs parents
+# (Prisma 6.19.3 épingle effect/deepmerge-ts ; jsdom tire ws). À retirer quand les parents
+# publient une version qui les inclut.
+overrides:
+  '@prisma/config>effect': ^3.22.5
+  '@prisma/config>deepmerge-ts': ^8.0.2
+  ws: ^8.23.0

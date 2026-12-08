@@ -38,9 +38,9 @@ function serializeRecipe(recipe: RecipeWithRelations) {
   };
 }
 
-async function assertTagsExist(tagIds: string[]) {
+async function assertTagsExist(tagIds: string[], userId: string) {
   if (tagIds.length === 0) return;
-  const count = await prisma.tag.count({ where: { id: { in: tagIds } } });
+  const count = await prisma.tag.count({ where: { id: { in: tagIds }, userId } });
   if (count !== tagIds.length) {
     throw new NotFoundError('Un ou plusieurs tags sont introuvables.');
   }
@@ -52,10 +52,10 @@ export async function recipeRoutes(app: FastifyInstance) {
     if (!parsed.success) return sendValidationError(reply, parsed.error);
     const { search, tag, mealType } = parsed.data;
 
-    const where: Prisma.RecipeWhereInput = {};
-    if (search) where.name = { contains: search };
+    const where: Prisma.RecipeWhereInput = { userId: request.userId };
+    if (search) where.name = { contains: search, mode: 'insensitive' };
     if (mealType) where.mealType = mealType;
-    if (tag) where.tags = { some: { tag: { name: tag } } };
+    if (tag) where.tags = { some: { tag: { name: tag, userId: request.userId } } };
 
     const recipes = await prisma.recipe.findMany({
       where,
@@ -67,7 +67,10 @@ export async function recipeRoutes(app: FastifyInstance) {
 
   app.get('/api/recipes/:id', async (request) => {
     const { id } = request.params as { id: string };
-    const recipe = await prisma.recipe.findUnique({ where: { id }, include: recipeInclude });
+    const recipe = await prisma.recipe.findFirst({
+      where: { id, userId: request.userId },
+      include: recipeInclude,
+    });
     if (!recipe) throw new NotFoundError('Recette introuvable.');
     return serializeRecipe(recipe);
   });
@@ -77,10 +80,11 @@ export async function recipeRoutes(app: FastifyInstance) {
     if (!parsed.success) return sendValidationError(reply, parsed.error);
     const data = parsed.data;
 
-    await assertTagsExist(data.tagIds);
+    await assertTagsExist(data.tagIds, request.userId);
 
     const recipe = await prisma.recipe.create({
       data: {
+        userId: request.userId,
         name: data.name,
         emoji: data.emoji,
         photoUrl: data.photoUrl ?? null,
@@ -110,10 +114,10 @@ export async function recipeRoutes(app: FastifyInstance) {
     if (!parsed.success) return sendValidationError(reply, parsed.error);
     const data = parsed.data;
 
-    const existing = await prisma.recipe.findUnique({ where: { id } });
+    const existing = await prisma.recipe.findFirst({ where: { id, userId: request.userId } });
     if (!existing) throw new NotFoundError('Recette introuvable.');
 
-    await assertTagsExist(data.tagIds);
+    await assertTagsExist(data.tagIds, request.userId);
 
     const updated = await prisma.$transaction(async (tx) => {
       await tx.recipeIngredient.deleteMany({ where: { recipeId: id } });
@@ -148,7 +152,7 @@ export async function recipeRoutes(app: FastifyInstance) {
 
   app.delete('/api/recipes/:id', async (request, reply) => {
     const { id } = request.params as { id: string };
-    const existing = await prisma.recipe.findUnique({ where: { id } });
+    const existing = await prisma.recipe.findFirst({ where: { id, userId: request.userId } });
     if (!existing) throw new NotFoundError('Recette introuvable.');
     await prisma.recipe.delete({ where: { id } });
     return reply.status(204).send();

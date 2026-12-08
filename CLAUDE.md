@@ -2,7 +2,7 @@
 
 ## Présentation
 
-Application personnelle (un seul utilisateur) de planification de repas, en français :
+Application de planification de repas, en français, avec comptes utilisateurs (données privées par compte) :
 saisir des recettes, les placer dans un calendrier hebdomadaire affiché en page d'accueil,
 générer automatiquement la liste de courses de la semaine. **V1 complète** (11 étapes de
 construction, chacune testée — voir README pour le détail des fonctionnalités).
@@ -12,8 +12,10 @@ calendrier hebdomadaire avec glisser-déposer et sélection via modale/bottom sh
 repas par case avec multiplicateur de portions, liste de courses agrégée avec cases à cocher
 persistées, version mobile (390px) avec sélecteur de jours et nav basse.
 
+**Étape 12 (branche `step/07-back`)** : inscription/connexion email + mot de passe, sessions en
+base (cookie httpOnly), toutes les données cloisonnées par utilisateur, passage à PostgreSQL.
+
 **Hors périmètre v1 (prévu plus tard, ne pas implémenter sans demander)** :
-- Authentification et comptes utilisateurs
 - Profils Famille / Solo / Duo
 - Cartes de statistiques de la semaine (repas, végét., maison, rapides, % planifié)
 - Cloche de notifications
@@ -40,7 +42,8 @@ vers l'API (API externe, séparée). CORS ouvert sur `WEB_ORIGIN` côté API.
 ## Stack et versions
 
 - Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS v4
-- Fastify 5, Prisma 6 (SQLite en dev — schéma portable vers PostgreSQL, voir plus bas)
+- Fastify 5 (+ `@fastify/cookie`, `@fastify/rate-limit`), Prisma 6, PostgreSQL 16
+  (`docker-compose.yml` à la racine)
 - Validation : Zod (schémas partagés front/API dans `packages/shared`)
 - Formulaires : React Hook Form (`useFieldArray` pour ingrédients/étapes)
 - Data fetching front : TanStack Query
@@ -54,13 +57,14 @@ vers l'API (API externe, séparée). CORS ouvert sur `WEB_ORIGIN` côté API.
 
 ```bash
 pnpm install              # à la racine, installe tout le workspace
+docker compose up -d      # PostgreSQL local (bases `miam` + `miam_test`, créée par docker/init-test-db.sql)
 pnpm dev                  # build shared, puis lance shared (watch) + web (:3000) + api (:4000)
 pnpm dev:web / pnpm dev:api  # un seul process (suppose shared déjà buildé une fois)
 
 # Base de données (dans apps/api, ou pnpm --filter api <script>)
 pnpm --filter api prisma:generate
 pnpm --filter api prisma:migrate   # migration dev
-pnpm --filter api prisma:seed      # jeu de données de démo
+pnpm --filter api prisma:seed      # compte démo demo@miam.local / miam1234 + ses données
 pnpm --filter api prisma:studio
 
 pnpm lint                 # lint de tous les workspaces
@@ -74,14 +78,22 @@ et `apps/web/.env.example` (`NEXT_PUBLIC_API_URL`).
 
 ## Modèle de données
 
-Schéma complet : `apps/api/prisma/schema.prisma`. Seed : `apps/api/prisma/seed.ts` (21
-recettes variées, 5 tags de base, planning de démonstration sur la semaine courante au moment
-du seed — calculé dynamiquement, pas de dates figées).
+Schéma complet : `apps/api/prisma/schema.prisma`. Seed : `apps/api/prisma/seed.ts` — crée
+(ou recrée) uniquement le compte démo `demo@miam.local` / `miam1234` avec 21 recettes, 5 tags
+et un planning sur la semaine courante (calculé dynamiquement). Les autres comptes ne sont
+jamais touchés par le seed.
 
-`DATABASE_URL` est résolu **relativement au dossier `prisma/`** (où vit `schema.prisma`), pas
-à la racine de `apps/api` : `file:./dev.db` place le fichier dans `apps/api/prisma/dev.db`.
+`DATABASE_URL` : `postgresql://miam:miam@localhost:5432/miam` (voir `apps/api/.env.example`).
 
 Règles métier clés :
+- **Utilisateurs** : `User` (email unique normalisé trim + minuscule, `passwordHash` scrypt
+  `scrypt$sel$hash` via `node:crypto`, `src/lib/password.ts`). `Session` : `id` = SHA-256 du
+  jeton, le jeton brut n'existe que dans le cookie `miam_session` (httpOnly, SameSite=Lax,
+  Secure en production, 30 jours). Session expirée supprimée à la lecture.
+- **Cloisonnement** : `Recipe`, `Tag`, `PlannedMeal`, `ShoppingListItemCheck` ont un `userId`
+  obligatoire (FK cascade). Chaque route filtre par `request.userId` ; une ressource d'un autre
+  utilisateur répond **404** (pas 403, pour ne pas révéler son existence). Unicité des tags par
+  utilisateur (`@@unique([userId, name])`), clé des cases cochées préfixée par `userId`.
 - **Dates** stockées en `String "YYYY-MM-DD"` (pas de `DateTime`) pour éviter les bugs de
   fuseau horaire sur un planning "jour civil".
 - **Plusieurs repas par case** : pas de contrainte d'unicité sur `(date, mealType)` dans
@@ -95,7 +107,7 @@ Règles métier clés :
   capitalisée (déterministe, ne dépend pas de l'ordre des recettes). Pas de conversion
   d'unité automatique : "200 g" et "0.2 kg" restent deux lignes (limitation connue).
 - **Cases cochées** persistées en base (`ShoppingListItemCheck`, clé
-  `weekStart + ingrédient + unité`, tous deux normalisés côté API avant upsert), pas en
+  `userId + weekStart + ingrédient + unité`, tous deux normalisés côté API avant upsert), pas en
   `localStorage`. Front : mise à jour optimiste (`hooks/useShoppingList.ts`) pour un retour
   instantané au clic, rollback sur erreur.
 - **Suppression d'une recette** planifiée : cascade sur `PlannedMeal` (confirmée côté front).
@@ -103,15 +115,18 @@ Règles métier clés :
   (`getWeekStart`, `getWeekDates`, `addWeeks`, `formatWeekRangeFr`, …), testés et utilisés à
   la fois par l'API (`GET /api/planning`), le seed, et (à partir de l'étape 7) le front.
 
-**Ajout futur d'un `User`** : pas de colonne `userId` aujourd'hui (pas de table `User` →
-éviter un champ orphelin). Pour l'ajouter : créer `User`, ajouter des colonnes `userId`
-nullable + FK sur `Recipe`, `Tag`, `PlannedMeal`, `ShoppingListItemCheck`, back-fill avec un
-utilisateur par défaut, rendre la colonne obligatoire, puis filtrer `where: { userId }` dans
-le service layer (`apps/api/src/services/`, point de passage centralisé).
+Les routes appellent Prisma directement (pas de couche `services/`) : tout nouvel accès
+aux données **doit** filtrer par `userId: request.userId` (`findFirst({ where: { id, userId } })`
+plutôt que `findUnique({ where: { id } })`). Couvert par `src/routes/isolation.test.ts`.
 
 ## API
 
-Voir les routes dans `apps/api/src/routes/`. Implémenté :
+Voir les routes dans `apps/api/src/routes/`. Publiques : `GET /api/health`,
+`POST /api/auth/register` (201 + cookie, 409 si email pris), `POST /api/auth/login`
+(401 `INVALID_CREDENTIALS`, même message que l'email existe ou non), `POST /api/auth/logout`
+(204), `GET /api/auth/me` (401 sans session). Login/register limités à 10 requêtes/min/IP.
+Toutes les autres routes sont enregistrées dans un scope protégé (`app.ts`, hook
+`requireAuth` de `src/plugins/auth.ts`, 401 `UNAUTHORIZED` + effacement du cookie invalide) :
 - `GET/POST /api/recipes`, `GET/PUT/DELETE /api/recipes/:id` (`search`/`tag`/`mealType` en
   query sur la liste)
 - `GET/POST /api/tags`, `PUT/DELETE /api/tags/:id`
@@ -122,10 +137,9 @@ Voir les routes dans `apps/api/src/routes/`. Implémenté :
   `DELETE /api/planning/:id`
 - `GET /api/shopping-list?weekStart=` (ingrédients agrégés de la semaine + état coché),
   `PATCH /api/shopping-list/items` (bascule l'état coché, upsert)
-- `GET /api/health`
 
 Réponses JSON, erreurs au format `{ error: { code, message } }`, validation Zod (400),
-404 si introuvable, 409 si conflit (ex. tag en double). Schémas Zod dans
+401 si non connecté, 404 si introuvable ou appartenant à un autre utilisateur, 409 si conflit (ex. tag en double). Schémas Zod dans
 `packages/shared/src/schemas/`.
 
 ## Conventions de code
@@ -145,6 +159,16 @@ Réponses JSON, erreurs au format `{ error: { code, message } }`, validation Zod
   `data.current` (`WeekGridDesktop.tsx`) — évite d'avoir à re-fetch l'objet au `onDragEnd`.
   Semaine affichée pilotée par le paramètre d'URL `?semaine=YYYY-MM-DD`
   (`hooks/useSelectedWeek.ts`), partagé entre `/` et `/courses` (étape 9).
+- **Auth côté front** : pages dans les groupes de routes `app/(app)/` (avec `ResponsiveShell`)
+  et `app/(auth)/connexion`, `app/(auth)/inscription` (sans sidebar). `proxy.ts` (Next 16,
+  remplace `middleware.ts`) redirige vers `/connexion?suivant=…` en l'absence du cookie —
+  vérification optimiste seulement, il ne renvoie **pas** un utilisateur avec cookie hors de
+  `/connexion` (un cookie expiré créerait une boucle). `?suivant=` passe par
+  `lib/safe-redirect.ts` (chemins internes seulement). `apiFetch` envoie
+  `credentials: "include"` ; `lib/api-server.ts` relaie le cookie de la requête via
+  `next/headers`. Un 401 dans TanStack Query (`QueryProvider`) recharge vers `/connexion`.
+  Le cookie posé par l'API (`:4000`) est lisible par le front (`:3000`) car les cookies ne
+  sont pas isolés par port — en production, front et API doivent partager le même site.
 - **Dériver un état depuis un changement de props sans `useEffect`** : quand un état local
   doit se réinitialiser lorsqu'une prop change (ex. `MobilePlanning` resélectionne un jour
   quand `weekStart` change), ajuster l'état **pendant le rendu** (comparaison avec un
@@ -176,20 +200,24 @@ Tokens Tailwind dans `apps/web` (couleurs, rayons, ombres), extraits visuellemen
 - `packages/shared` : logique pure — utilitaires de semaine (`src/date/week.test.ts`, 14 tests)
   et agrégation de la liste de courses (`src/shopping-list/aggregate.test.ts`, 8 tests :
   fusion par nom/unité normalisés, unités différentes non fusionnées, multiplicateur,
-  arrondi, tri alphabétique français). 22 tests au total.
+  arrondi, tri alphabétique français), schémas d'auth (`src/schemas/auth.test.ts`, 6 tests).
+  28 tests au total.
 - `apps/api` : routes testées via `fastify.inject()` (succès, 400, 404, 409) — voir
-  `src/routes/*.test.ts` (33 tests : recettes, tags, planning, liste de courses). Base SQLite dédiée (`prisma/test.db`, `DATABASE_URL` fixé dans
-  `vitest.config.ts`), migrée automatiquement via `vitest.global-setup.ts`
-  (`prisma migrate deploy`), remise à zéro avant chaque test (`src/test/helpers.ts`).
-  Tests non parallélisés entre fichiers (`fileParallelism: false`) pour éviter les verrous
-  SQLite concurrents. L'upload photo est vérifié manuellement (pas de test automatisé —
+  `src/routes/*.test.ts` (48 tests : auth, isolation entre utilisateurs, recettes, tags,
+  planning, liste de courses). Base PostgreSQL dédiée `miam_test` (surchargeable via
+  `TEST_DATABASE_URL`, Postgres doit tourner : `docker compose up -d`), migrée via
+  `vitest.global-setup.ts` (`prisma migrate deploy`), remise à zéro avant chaque test
+  (`src/test/helpers.ts`). `createAuthenticatedUser(app)` inscrit un utilisateur et renvoie un
+  `inject` qui ajoute le cookie. Tests non parallélisés entre fichiers
+  (`fileParallelism: false`) car ils partagent la même base. L'upload photo est vérifié manuellement (pas de test automatisé —
   multipart via `.inject()` jugé disproportionné pour la valeur ajoutée).
 - `apps/web` : React Testing Library + Vitest (`vitest.config.ts`, environnement `jsdom`,
-  cleanup auto après chaque test dans `vitest.setup.ts`). 7 tests : `TagBadge` (rendu),
+  cleanup auto après chaque test dans `vitest.setup.ts`). 12 tests : `LoginForm` (validation,
+  redirection, erreur API), `safeRedirectPath`, `TagBadge` (rendu),
   `ShoppingListItemRow` (toggle, style coché), `RecipeForm` (validation Zod bloquant la
   soumission, soumission réussie avec les bonnes données). Hooks TanStack Query et
   `next/navigation` mockés via `vi.mock` plutôt que de monter un vrai `QueryClientProvider`.
-- Lancer : `pnpm test` (racine) ou `pnpm --filter <app> test`. 62 tests au total.
+- Lancer : `pnpm test` (racine) ou `pnpm --filter <app> test`. 88 tests au total.
 
 ## Décisions d'architecture
 
@@ -197,8 +225,11 @@ Tokens Tailwind dans `apps/web` (couleurs, rayons, ombres), extraits visuellemen
   de build n'est pas justifiée.
 - **Dates en `String`** plutôt que `DateTime` : évite les décalages de fuseau horaire pour un
   planning par jour civil.
-- **Pas de colonne `userId`** avant l'existence réelle d'un `User` : évite un champ mort dans
-  le schéma (voir section Modèle de données).
+- **Sessions en base + cookie httpOnly plutôt que JWT** : révocables immédiatement
+  (déconnexion, suppression de compte), jeton inaccessible au JavaScript du front. Hachage
+  scrypt natif (`node:crypto`) plutôt qu'argon2 : aucune dépendance native à compiler.
+- **PostgreSQL plutôt que SQLite** : base serveur prête pour un déploiement multi-utilisateur ;
+  `docker-compose.yml` pour le local.
 - **Cases à cocher en base plutôt qu'en `localStorage`** : cohérent avec une architecture
   pilotée par l'API, survit aux redémarrages, prêt pour un accès multi-appareil.
 
@@ -225,8 +256,12 @@ Tokens Tailwind dans `apps/web` (couleurs, rayons, ombres), extraits visuellemen
   chaîne, pas par `instanceof Prisma.PrismaClientKnownRequestError` : dans ce monorepo pnpm,
   la classe peut exister en plusieurs instances selon le point d'import, ce qui casse
   `instanceof`.
-- `DATABASE_URL` SQLite relative au dossier `prisma/`, pas à la racine du package (voir
-  Modèle de données) — une erreur ici crée un fichier `.db` fantôme imbriqué.
+- PostgreSQL est **sensible à la casse** dans `contains` (SQLite ne l'était pas) : la recherche
+  de recettes utilise `mode: 'insensitive'`. À reproduire sur toute nouvelle recherche texte.
+- Historique de migrations repris à zéro lors du passage SQLite → PostgreSQL
+  (`prisma/migrations/*_init`) : les anciennes bases `dev.db` ne sont pas migrées.
+- Photos : l'upload exige une session, mais les fichiers restent servis en statique sous
+  `/uploads/<uuid>` sans contrôle d'accès (nom non devinable — limite acceptée).
 - Next.js 16 : conventions App Router potentiellement différentes de celles connues pour
   Next 14/15 — vérifier `node_modules/next/dist/docs/` avant d'écrire des routes/layouts non
   triviaux (voir `apps/web/AGENTS.md`, régénéré automatiquement par `next dev`, à garder).
@@ -249,5 +284,4 @@ Tokens Tailwind dans `apps/web` (couleurs, rayons, ombres), extraits visuellemen
 
 - Mettre à jour ce fichier à la fin de chaque étape du plan d'implémentation, pour qu'il
   reflète toujours l'état réel du projet.
-- Ne pas ajouter d'authentification ni de comptes utilisateurs sans demander explicitement.
 - Lancer `pnpm lint` et `pnpm test` avant chaque commit.

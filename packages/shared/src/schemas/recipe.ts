@@ -33,5 +33,7 @@ export const recipeQuerySchema = z.object({
 });
 
 export type CreateRecipeInput = z.infer<typeof createRecipeSchema>;
+/** Valeurs du formulaire avant validation (`tagIds` peut manquer, complété par `.default`). */
+export type CreateRecipeFormValues = z.input<typeof createRecipeSchema>;
 export type UpdateRecipeInput = z.infer<typeof updateRecipeSchema>;
 export type RecipeQuery = z.infer<typeof recipeQuerySchema>;

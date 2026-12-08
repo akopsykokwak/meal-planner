@@ -2,14 +2,18 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../app.js';
 import { prisma } from '../lib/prisma.js';
-import { resetDb } from '../test/helpers.js';
+import {
+  type AuthenticatedInject,
+  createAuthenticatedUser, resetDb } from '../test/helpers.js';
 
 describe('tags routes', () => {
   let app: FastifyInstance;
+  let inject: AuthenticatedInject;
 
   beforeEach(async () => {
     await resetDb();
     app = await buildApp();
+    ({ inject } = await createAuthenticatedUser(app));
   });
 
   afterEach(async () => {
@@ -21,7 +25,7 @@ describe('tags routes', () => {
   });
 
   it('creates a tag', async () => {
-    const res = await app.inject({
+    const res = await inject({
       method: 'POST',
       url: '/api/tags',
       payload: { name: 'Maison', colorKey: 'maison' },
@@ -31,7 +35,7 @@ describe('tags routes', () => {
   });
 
   it('rejects an unknown colorKey', async () => {
-    const res = await app.inject({
+    const res = await inject({
       method: 'POST',
       url: '/api/tags',
       payload: { name: 'Exotique', colorKey: 'rose-pastel' },
@@ -41,8 +45,8 @@ describe('tags routes', () => {
   });
 
   it('returns 409 for a duplicate tag name', async () => {
-    await app.inject({ method: 'POST', url: '/api/tags', payload: { name: 'Sain', colorKey: 'sain' } });
-    const res = await app.inject({
+    await inject({ method: 'POST', url: '/api/tags', payload: { name: 'Sain', colorKey: 'sain' } });
+    const res = await inject({
       method: 'POST',
       url: '/api/tags',
       payload: { name: 'Sain', colorKey: 'sain' },
@@ -52,7 +56,7 @@ describe('tags routes', () => {
   });
 
   it('returns 404 when updating an unknown tag', async () => {
-    const res = await app.inject({
+    const res = await inject({
       method: 'PUT',
       url: '/api/tags/unknown-id',
       payload: { name: 'X', colorKey: 'neutral' },
@@ -61,17 +65,17 @@ describe('tags routes', () => {
   });
 
   it('deletes a tag', async () => {
-    const createRes = await app.inject({
+    const createRes = await inject({
       method: 'POST',
       url: '/api/tags',
       payload: { name: 'Rapide', colorKey: 'rapide' },
     });
     const { id } = JSON.parse(createRes.body);
 
-    const deleteRes = await app.inject({ method: 'DELETE', url: `/api/tags/${id}` });
+    const deleteRes = await inject({ method: 'DELETE', url: `/api/tags/${id}` });
     expect(deleteRes.statusCode).toBe(204);
 
-    const listRes = await app.inject({ method: 'GET', url: '/api/tags' });
+    const listRes = await inject({ method: 'GET', url: '/api/tags' });
     expect(JSON.parse(listRes.body)).toHaveLength(0);
   });
 });
