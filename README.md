@@ -19,6 +19,7 @@ docs/             Maquette et documentation
 
 - Node.js ≥ 20
 - pnpm (`corepack enable` si la commande `pnpm` est absente)
+- Docker (pour PostgreSQL en local), ou un PostgreSQL 16 déjà installé
 
 ## Installation
 
@@ -30,13 +31,17 @@ cp apps/web/.env.example apps/web/.env.local
 
 ## Base de données
 
-SQLite en local (fichier `apps/api/prisma/dev.db`, créé automatiquement).
+PostgreSQL, lancé via Docker (bases `miam` pour le dev et `miam_test` pour les tests) :
 
 ```bash
+docker compose up -d               # démarre PostgreSQL sur localhost:5432
 pnpm --filter api prisma:migrate   # applique les migrations
-pnpm --filter api prisma:seed      # jeu de données de démo (recettes + semaine d'exemple)
+pnpm --filter api prisma:seed      # compte de démo + recettes + semaine d'exemple
 pnpm --filter api prisma:studio    # explorateur de données
 ```
+
+Le seed crée le compte **`demo@miam.local` / `miam1234`**. Il ne recrée que ce compte et ne
+touche pas aux comptes créés via l'inscription.
 
 ## Lancer l'application
 
@@ -48,11 +53,15 @@ pnpm dev          # build packages/shared, puis front + API + watch de shared en
 `pnpm dev:web` / `pnpm dev:api` lancent un seul des deux serveurs (suppose que
 `packages/shared` a déjà été buildé au moins une fois — `pnpm --filter shared build`).
 
+Toutes les pages exigent d'être connecté : `/connexion` pour se connecter, `/inscription`
+pour créer un compte. Chaque compte ne voit que ses propres recettes, tags, planning et liste
+de courses.
+
 ## Variables d'environnement
 
 | Fichier | Variable | Rôle |
 |---|---|---|
-| `apps/api/.env` | `DATABASE_URL` | Chemin du fichier SQLite |
+| `apps/api/.env` | `DATABASE_URL` | URL de connexion PostgreSQL |
 | `apps/api/.env` | `PORT` | Port du serveur API (défaut 4000) |
 | `apps/api/.env` | `WEB_ORIGIN` | Origine autorisée en CORS (front) |
 | `apps/web/.env.local` | `NEXT_PUBLIC_API_URL` | URL de base de l'API appelée par le front |
@@ -61,12 +70,14 @@ pnpm dev          # build packages/shared, puis front + API + watch de shared en
 
 ```bash
 pnpm lint
-pnpm test
+pnpm test         # PostgreSQL doit tourner (base miam_test)
 pnpm build
 ```
 
-## Fonctionnalités (v1)
+## Fonctionnalités
 
+- **Comptes** : inscription et connexion par email + mot de passe, session persistante
+  (30 jours), déconnexion. Données privées par compte.
 - **Recettes** : CRUD complet (ingrédients, étapes, tags créables, type de repas, photo
   optionnelle), liste avec recherche et filtres.
 - **Planning** : calendrier hebdomadaire sur la page d'accueil, glisser-déposer (avec
@@ -75,10 +86,10 @@ pnpm build
 - **Liste de courses** : ingrédients de la semaine agrégés automatiquement, cases à cocher
   persistées, suit la semaine affichée dans le planning.
 
-Comptes utilisateurs, profils, statistiques et notifications sont hors périmètre v1 — voir
-`CLAUDE.md` pour le détail et le chemin d'évolution prévu.
+Profils, statistiques, notifications et déploiement sont hors périmètre pour l'instant — voir
+`CLAUDE.md`.
 
 ## État du projet
 
-V1 complète (voir le détail étape par étape dans `CLAUDE.md`). 62 tests automatisés
-(logique partagée, API, composants front).
+V1 complète, plus les comptes utilisateurs et PostgreSQL (voir `CLAUDE.md`). 88 tests
+automatisés (logique partagée, API, composants front).
