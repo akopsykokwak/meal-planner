@@ -1,27 +1,23 @@
 import { z } from 'zod';
+import {
+  currentPasswordSchema,
+  displayNameSchema,
+  emailSchema,
+  newPasswordSchema,
+} from './user-fields.js';
 
-export const PASSWORD_MIN_LENGTH = 8;
-
-const emailSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .min(1, "L'email est requis")
-  .email('Adresse email invalide')
-  .max(254, 'Adresse email trop longue');
+export { PASSWORD_MIN_LENGTH } from './user-fields.js';
 
 export const loginSchema = z.object({
   email: emailSchema,
-  password: z.string().min(1, 'Le mot de passe est requis').max(200, 'Mot de passe trop long'),
+  password: currentPasswordSchema,
 });
 
 export const registerSchema = z
   .object({
+    displayName: displayNameSchema,
     email: emailSchema,
-    password: z
-      .string()
-      .min(PASSWORD_MIN_LENGTH, `Le mot de passe doit contenir au moins ${PASSWORD_MIN_LENGTH} caractères`)
-      .max(200, 'Mot de passe trop long'),
+    password: newPasswordSchema,
     passwordConfirmation: z.string(),
   })
   .refine((data) => data.password === data.passwordConfirmation, {

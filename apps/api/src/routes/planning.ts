@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { Prisma } from '@prisma/client';
 import { createPlannedMealSchema, getWeekDates, updatePlannedMealSchema, weekStartQuerySchema } from 'shared';
 import { prisma } from '../lib/prisma.js';
+import { getHiddenMealTypes } from '../lib/preferences.js';
 import { NotFoundError } from '../lib/errors.js';
 import { sendValidationError } from '../lib/validation.js';
 
@@ -44,7 +45,11 @@ export async function planningRoutes(app: FastifyInstance) {
 
     const dates = getWeekDates(parsed.data.weekStart);
     const meals = await prisma.plannedMeal.findMany({
-      where: { userId: request.userId, date: { in: dates } },
+      where: {
+        userId: request.userId,
+        date: { in: dates },
+        mealType: { notIn: await getHiddenMealTypes(request.userId) },
+      },
       include: plannedMealInclude,
       orderBy: { createdAt: 'asc' },
     });

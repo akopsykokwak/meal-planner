@@ -35,12 +35,25 @@ export function isValidDateString(dateStr: string): boolean {
   return formatDate(parseDate(dateStr)) === dateStr;
 }
 
-/** Lundi de la semaine contenant `date` (par défaut aujourd'hui), au format "YYYY-MM-DD". */
-export function getWeekStart(date: Date = new Date()): string {
+/**
+ * Premier jour (lundi par défaut, ou dimanche) de la semaine contenant `date` (par défaut
+ * aujourd'hui), au format "YYYY-MM-DD".
+ */
+export function getWeekStart(
+  date: Date = new Date(),
+  weekStartsOn: 'MONDAY' | 'SUNDAY' = 'MONDAY',
+): string {
   const day = date.getDay(); // 0 (dimanche) .. 6 (samedi)
-  const diffToMonday = day === 0 ? -6 : 1 - day;
-  const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate() + diffToMonday);
-  return formatDate(monday);
+  const firstDay = weekStartsOn === 'SUNDAY' ? 0 : 1;
+  const diff = -((day - firstDay + 7) % 7);
+  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate() + diff);
+  return formatDate(start);
+}
+
+/** Libellé court du jour ("LUN", …, "DIM") déduit de la date, quel que soit le début de semaine. */
+export function weekdayLabelFr(dateStr: string): (typeof WEEKDAY_LABELS_FR)[number] {
+  const day = parseDate(dateStr).getDay();
+  return WEEKDAY_LABELS_FR[(day + 6) % 7]!;
 }
 
 export function addDays(dateStr: string, days: number): string {
@@ -53,7 +66,7 @@ export function addWeeks(weekStart: string, weeks: number): string {
   return addDays(weekStart, weeks * 7);
 }
 
-/** Les 7 dates (LUN → DIM) de la semaine commençant à `weekStart`. */
+/** Les 7 dates consécutives de la semaine commençant à `weekStart` (lundi ou dimanche). */
 export function getWeekDates(weekStart: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 }

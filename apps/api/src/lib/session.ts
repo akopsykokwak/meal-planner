@@ -47,3 +47,8 @@ export async function getSessionUser(token: string) {
 export async function deleteSession(token: string): Promise<void> {
   await prisma.session.deleteMany({ where: { id: hashToken(token) } });
 }
+
+/** Révoque toutes les sessions de l'utilisateur sauf celle du jeton fourni. */
+export async function deleteOtherSessions(userId: string, keepToken: string): Promise<void> {
+  await prisma.session.deleteMany({ where: { userId, NOT: { id: hashToken(keepToken) } } });
+}

@@ -14,12 +14,35 @@ enum MealType {
   SNACK
 }
 
+enum HouseholdType {
+  SOLO
+  DUO
+  FAMILY
+}
+
+enum WeekStart {
+  MONDAY
+  SUNDAY
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
   passwordHash String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  displayName  String
+
+  // La photo (`avatarUrl`) est prioritaire ; sinon emoji sur fond de couleur, sinon initiales.
+  avatarUrl   String?
+  avatarEmoji String?
+  avatarColor String?
+
+  householdType   HouseholdType @default(DUO)
+  householdSize   Int           @default(2)
+  weekStartsOn    WeekStart     @default(MONDAY)
+  hiddenMealTypes MealType[]    @default([])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   sessions      Session[]
   recipes       Recipe[]

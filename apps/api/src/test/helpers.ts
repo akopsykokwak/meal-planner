@@ -29,14 +29,39 @@ export async function createAuthenticatedUser(app: FastifyInstance, email = 'cam
   const res = await app.inject({
     method: 'POST',
     url: '/api/auth/register',
-    payload: { email, password: TEST_PASSWORD, passwordConfirmation: TEST_PASSWORD },
+    payload: {
+      displayName: email.split('@')[0],
+      email,
+      password: TEST_PASSWORD,
+      passwordConfirmation: TEST_PASSWORD,
+    },
   });
   if (res.statusCode !== 201) throw new Error(`Inscription impossible : ${res.body}`);
-  const user = JSON.parse(res.body) as { id: string; email: string };
+  const user = JSON.parse(res.body) as { id: string; email: string; displayName: string };
   const cookie = extractSessionCookie(res.headers['set-cookie']);
   const inject: AuthenticatedInject = (options) =>
     app.inject({ ...options, headers: { ...options.headers, cookie } });
   return { ...user, cookie, inject };
+}
+
+/** PNG 1×1 valide, pour les tests d'envoi d'image. */
+export const TINY_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+/** Corps multipart/form-data avec un seul fichier, pour `inject()`. */
+export function multipartFile(field: string, filename: string, contentType: string, content: Buffer) {
+  const boundary = '----miam-test-boundary';
+  const payload = Buffer.concat([
+    Buffer.from(
+      `--${boundary}\r\nContent-Disposition: form-data; name="${field}"; filename="${filename}"\r\n` +
+        `Content-Type: ${contentType}\r\n\r\n`,
+    ),
+    content,
+    Buffer.from(`\r\n--${boundary}--\r\n`),
+  ]);
+  return { payload, headers: { 'content-type': `multipart/form-data; boundary=${boundary}` } };
 }
 
 export function validRecipePayload(overrides: Record<string, unknown> = {}) {

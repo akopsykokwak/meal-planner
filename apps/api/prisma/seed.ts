@@ -467,7 +467,15 @@ async function main() {
   console.log('Réinitialisation du compte de démo…');
   await prisma.user.deleteMany({ where: { email: DEMO_EMAIL } });
   const user = await prisma.user.create({
-    data: { email: DEMO_EMAIL, passwordHash: await hashPassword(DEMO_PASSWORD) },
+    data: {
+      email: DEMO_EMAIL,
+      passwordHash: await hashPassword(DEMO_PASSWORD),
+      displayName: 'Camille',
+      avatarEmoji: '🌿',
+      avatarColor: 'sage',
+      householdType: 'DUO',
+      householdSize: 2,
+    },
   });
 
   console.log('Création des tags…');
