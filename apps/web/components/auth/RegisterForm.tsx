@@ -16,7 +16,7 @@ export function RegisterForm() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const form = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { email: "", password: "", passwordConfirmation: "" },
+    defaultValues: { displayName: "", email: "", password: "", passwordConfirmation: "" },
   });
   const { errors, isSubmitting } = form.formState;
 
@@ -39,6 +39,12 @@ export function RegisterForm() {
           {submitError}
         </p>
       )}
+      <AuthField
+        label="Pseudo"
+        autoComplete="nickname"
+        error={errors.displayName?.message}
+        {...form.register("displayName")}
+      />
       <AuthField
         label="Email"
         type="email"

@@ -1,4 +1,4 @@
-import type { MealType, TagColorKey } from "shared";
+import type { AvatarColorKey, HouseholdType, MealType, TagColorKey, WeekStartDay } from "shared";
 
 export type Tag = {
   id: string;
@@ -63,4 +63,14 @@ export type ShoppingListItem = {
 export type CurrentUser = {
   id: string;
   email: string;
+  displayName: string;
+  avatar: {
+    url: string | null;
+    emoji: string | null;
+    color: AvatarColorKey | null;
+  };
+  householdType: HouseholdType;
+  householdSize: number;
+  weekStartsOn: WeekStartDay;
+  hiddenMealTypes: MealType[];
 };

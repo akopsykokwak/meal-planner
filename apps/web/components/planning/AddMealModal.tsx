@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { MEAL_TYPE_LABELS, type MealType } from "shared";
+import { MEAL_TYPE_LABELS, suggestMultiplier, type MealType } from "shared";
+import { usePreferences } from "@/hooks/usePreferences";
 import { useRecipes } from "@/hooks/useRecipes";
 import { useCreatePlannedMeal } from "@/hooks/usePlanning";
 import { TagBadge } from "@/components/recipes/TagBadge";
@@ -20,16 +21,22 @@ export function AddMealModal({ date, mealType, onClose, variant = "modal" }: Add
   const [search, setSearch] = useState("");
   const { data: recipes, isLoading, isError } = useRecipes({ search: search || undefined });
   const createMeal = useCreatePlannedMeal();
+  const { householdSize } = usePreferences();
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     ref.current?.showModal();
   }, []);
 
-  async function handlePick(recipeId: string) {
+  async function handlePick(recipeId: string, servings: number | null) {
     setError(null);
     try {
-      await createMeal.mutateAsync({ date, mealType, recipeId, multiplier: 1 });
+      await createMeal.mutateAsync({
+        date,
+        mealType,
+        recipeId,
+        multiplier: suggestMultiplier(servings, householdSize),
+      });
       // Passe par close() plutôt que d'appeler onClose() directement : déclenche
       // l'évènement natif 'close' du <dialog>, qui restaure correctement le focus sur
       // l'élément qui avait ouvert la modale (comportement natif perdu si on démonte le
@@ -85,7 +92,7 @@ export function AddMealModal({ date, mealType, onClose, variant = "modal" }: Add
           <button
             key={recipe.id}
             type="button"
-            onClick={() => handlePick(recipe.id)}
+            onClick={() => handlePick(recipe.id, recipe.servings)}
             disabled={createMeal.isPending}
             className="flex items-center gap-2 rounded-card px-2 py-2 text-left text-sm hover:bg-cream disabled:opacity-50"
           >

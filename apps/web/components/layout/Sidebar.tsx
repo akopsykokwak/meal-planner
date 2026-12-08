@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LogoutButton } from "@/components/auth/LogoutButton";
+import { UserBadge } from "@/components/profile/UserBadge";
 import { NAV_ITEMS } from "./nav-items";
 import { NavLink } from "./NavLink";
 
@@ -22,7 +23,10 @@ export function Sidebar() {
         ))}
       </nav>
 
-      <LogoutButton variant="sidebar" />
+      <div className="mt-auto flex flex-col gap-3">
+        <UserBadge />
+        <LogoutButton />
+      </div>
 
       <Link
         href="/courses"

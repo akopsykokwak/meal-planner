@@ -7,6 +7,7 @@ import { useFieldArray, useForm } from "react-hook-form";
 import { createRecipeSchema, MEAL_TYPES, MEAL_TYPE_LABELS, type CreateRecipeFormValues, type CreateRecipeInput } from "shared";
 import { ApiError, assetUrl, uploadPhoto } from "@/lib/api-client";
 import { useCreateRecipe, useUpdateRecipe } from "@/hooks/useRecipes";
+import { usePreferences } from "@/hooks/usePreferences";
 import { useTags } from "@/hooks/useTags";
 import type { Recipe } from "@/lib/types";
 import { EmojiPicker } from "./EmojiPicker";
@@ -14,7 +15,7 @@ import { TagPicker } from "./TagPicker";
 
 type RecipeFormProps = { mode: "create" } | { mode: "edit"; recipe: Recipe };
 
-function toDefaultValues(props: RecipeFormProps): CreateRecipeFormValues {
+function toDefaultValues(props: RecipeFormProps, householdSize: number): CreateRecipeFormValues {
   if (props.mode === "edit") {
     const { recipe } = props;
     return {
@@ -34,6 +35,7 @@ function toDefaultValues(props: RecipeFormProps): CreateRecipeFormValues {
     name: "",
     emoji: "",
     mealType: "BREAKFAST",
+    servings: householdSize,
     tagIds: [],
     ingredients: [{ name: "", quantity: 1, unit: "" }],
     steps: [{ text: "" }],
@@ -43,6 +45,7 @@ function toDefaultValues(props: RecipeFormProps): CreateRecipeFormValues {
 export function RecipeForm(props: RecipeFormProps) {
   const router = useRouter();
   const { data: tags = [] } = useTags();
+  const { householdSize } = usePreferences();
   const createRecipe = useCreateRecipe();
   const updateRecipe = useUpdateRecipe(props.mode === "edit" ? props.recipe.id : "");
   const [photoUploading, setPhotoUploading] = useState(false);
@@ -50,7 +53,7 @@ export function RecipeForm(props: RecipeFormProps) {
 
   const form = useForm<CreateRecipeFormValues, unknown, CreateRecipeInput>({
     resolver: zodResolver(createRecipeSchema),
-    defaultValues: toDefaultValues(props),
+    defaultValues: toDefaultValues(props, householdSize),
   });
 
   const ingredientsArray = useFieldArray({ control: form.control, name: "ingredients" });

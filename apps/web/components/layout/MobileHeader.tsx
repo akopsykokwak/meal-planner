@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LogoutButton } from "@/components/auth/LogoutButton";
+import { UserBadge } from "@/components/profile/UserBadge";
 
 export function MobileHeader() {
   return (
@@ -21,7 +21,7 @@ export function MobileHeader() {
         >
           🛒
         </Link>
-        <LogoutButton variant="header" />
+        <UserBadge compact />
       </div>
     </header>
   );

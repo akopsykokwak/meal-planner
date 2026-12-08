@@ -2,9 +2,13 @@ import type {
   CreatePlannedMealInput,
   CreateRecipeInput,
   CreateTagInput,
+  ChangeEmailInput,
+  ChangePasswordInput,
+  DeleteAccountInput,
   LoginInput,
   MealType,
   RegisterInput,
+  UpdateProfileInput,
   UpdatePlannedMealInput,
   UpdateRecipeInput,
   UpdateShoppingListItemInput,
@@ -97,21 +101,25 @@ export function deleteRecipe(id: string): Promise<void> {
   return apiFetch<void>(`/api/recipes/${id}`, { method: "DELETE" });
 }
 
-export async function uploadPhoto(file: File): Promise<{ url: string }> {
+async function uploadFile<T>(path: string, field: string, file: Blob, filename?: string): Promise<T> {
   const formData = new FormData();
-  formData.append("photo", file);
-  const res = await fetch(`${API_BASE_URL}/api/uploads/photo`, {
+  formData.append(field, file, filename);
+  const res = await fetch(`${API_BASE_URL}${path}`, {
     method: "POST",
     body: formData,
     credentials: "include",
   });
   const body = await res.json().catch(() => null);
   if (!res.ok) {
-    const message = body?.error?.message ?? "Échec de l'envoi de la photo.";
+    const message = body?.error?.message ?? "Échec de l'envoi de l'image.";
     const code = body?.error?.code ?? "UNKNOWN_ERROR";
     throw new ApiError(res.status, code, message);
   }
-  return body as { url: string };
+  return body as T;
+}
+
+export function uploadPhoto(file: File): Promise<{ url: string }> {
+  return uploadFile("/api/uploads/photo", "photo", file);
 }
 
 export function listTags(): Promise<Tag[]> {
@@ -189,4 +197,40 @@ export function logout(): Promise<void> {
 
 export function getCurrentUser(): Promise<CurrentUser> {
   return apiFetch<CurrentUser>("/api/auth/me");
+}
+
+export function updateProfile(input: UpdateProfileInput): Promise<CurrentUser> {
+  return apiFetch<CurrentUser>("/api/profile", {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function uploadAvatar(image: Blob): Promise<CurrentUser> {
+  return uploadFile("/api/profile/avatar", "avatar", image, "avatar.webp");
+}
+
+export function deleteAvatar(): Promise<CurrentUser> {
+  return apiFetch<CurrentUser>("/api/profile/avatar", { method: "DELETE" });
+}
+
+export function changeEmail(input: ChangeEmailInput): Promise<CurrentUser> {
+  return apiFetch<CurrentUser>("/api/profile/email", {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
+export function changePassword(input: ChangePasswordInput): Promise<void> {
+  return apiFetch<void>("/api/profile/password", {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteAccount(input: DeleteAccountInput): Promise<void> {
+  return apiFetch<void>("/api/profile", {
+    method: "DELETE",
+    body: JSON.stringify(input),
+  });
 }
