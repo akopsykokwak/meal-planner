@@ -1,0 +1,72 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import Fastify, { type FastifyError } from 'fastify';
+import cors from '@fastify/cors';
+import fastifyStatic from '@fastify/static';
+import multipart from '@fastify/multipart';
+import { healthRoutes } from './routes/health.js';
+import { recipeRoutes } from './routes/recipes.js';
+import { tagRoutes } from './routes/tags.js';
+import { uploadRoutes } from './routes/uploads.js';
+import { planningRoutes } from './routes/planning.js';
+import { shoppingListRoutes } from './routes/shopping-list.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+export async function buildApp() {
+  const app = Fastify({ logger: process.env.NODE_ENV !== 'test' });
+
+  // Doit être enregistré avant tout plugin/route : Fastify capture une référence au
+  // gestionnaire d'erreurs du parent au moment où chaque contexte enfant est créé par
+  // `register()`. Un `setErrorHandler` posé après ne remonte pas dans les contextes déjà créés.
+  app.setErrorHandler((error: FastifyError, _request, reply) => {
+    // Les erreurs Prisma connues (ex. contrainte unique) sont identifiées par leur `code`
+    // ("P2xxx") plutôt que par `instanceof`, car les classes d'erreur Prisma peuvent exister
+    // en plusieurs instances dans un monorepo pnpm et casser les vérifications `instanceof`.
+    const prismaCode = (error as { code?: string }).code;
+    if (prismaCode === 'P2002') {
+      return reply
+        .status(409)
+        .send({ error: { code: 'CONFLICT', message: 'Cette ressource existe déjà.' } });
+    }
+    if (prismaCode === 'P2025') {
+      return reply
+        .status(404)
+        .send({ error: { code: 'NOT_FOUND', message: 'Ressource introuvable.' } });
+    }
+
+    const statusCode = (error as { statusCode?: number }).statusCode ?? 500;
+    const code = (error as { code?: string }).code ?? 'INTERNAL_ERROR';
+    if (statusCode >= 500) {
+      app.log.error(error);
+    }
+    return reply.status(statusCode).send({
+      error: {
+        code,
+        message: statusCode >= 500 ? 'Erreur interne.' : error.message,
+      },
+    });
+  });
+
+  await app.register(cors, {
+    origin: process.env.WEB_ORIGIN ?? 'http://localhost:3000',
+  });
+
+  await app.register(multipart, {
+    limits: { fileSize: 5 * 1024 * 1024 },
+  });
+
+  await app.register(fastifyStatic, {
+    root: path.join(__dirname, '..', 'uploads'),
+    prefix: '/uploads/',
+  });
+
+  await app.register(healthRoutes);
+  await app.register(recipeRoutes);
+  await app.register(tagRoutes);
+  await app.register(uploadRoutes);
+  await app.register(planningRoutes);
+  await app.register(shoppingListRoutes);
+
+  return app;
+}
