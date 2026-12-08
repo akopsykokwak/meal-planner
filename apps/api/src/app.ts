@@ -4,7 +4,11 @@ import Fastify, { type FastifyError } from 'fastify';
 import cors from '@fastify/cors';
 import fastifyStatic from '@fastify/static';
 import multipart from '@fastify/multipart';
+import cookie from '@fastify/cookie';
+import rateLimit from '@fastify/rate-limit';
+import { requireAuth } from './plugins/auth.js';
 import { healthRoutes } from './routes/health.js';
+import { authRoutes } from './routes/auth.js';
 import { recipeRoutes } from './routes/recipes.js';
 import { tagRoutes } from './routes/tags.js';
 import { uploadRoutes } from './routes/uploads.js';
@@ -50,7 +54,12 @@ export async function buildApp() {
 
   await app.register(cors, {
     origin: process.env.WEB_ORIGIN ?? 'http://localhost:3000',
+    credentials: true,
   });
+
+  await app.register(cookie);
+  await app.register(rateLimit, { global: false });
+  app.decorateRequest('userId', '');
 
   await app.register(multipart, {
     limits: { fileSize: 5 * 1024 * 1024 },
@@ -62,11 +71,16 @@ export async function buildApp() {
   });
 
   await app.register(healthRoutes);
-  await app.register(recipeRoutes);
-  await app.register(tagRoutes);
-  await app.register(uploadRoutes);
-  await app.register(planningRoutes);
-  await app.register(shoppingListRoutes);
+  await app.register(authRoutes);
+
+  await app.register(async (protectedScope) => {
+    protectedScope.addHook('onRequest', requireAuth);
+    await protectedScope.register(recipeRoutes);
+    await protectedScope.register(tagRoutes);
+    await protectedScope.register(uploadRoutes);
+    await protectedScope.register(planningRoutes);
+    await protectedScope.register(shoppingListRoutes);
+  });
 
   return app;
 }

@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -14,8 +14,36 @@ enum MealType {
   SNACK
 }
 
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions      Session[]
+  recipes       Recipe[]
+  tags          Tag[]
+  plannedMeals  PlannedMeal[]
+  shoppingItems ShoppingListItemCheck[]
+}
+
+// `id` est le hash SHA-256 du jeton de session : le jeton brut n'existe que dans le cookie,
+// une fuite de la base ne permet donc pas d'usurper une session.
+model Session {
+  id        String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
 model Recipe {
   id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   name        String
   emoji       String
   photoUrl    String?
@@ -32,7 +60,7 @@ model Recipe {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([mealType])
+  @@index([userId, mealType])
 }
 
 model RecipeIngredient {
@@ -59,10 +87,14 @@ model RecipeStep {
 
 model Tag {
   id       String @id @default(cuid())
-  name     String @unique
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name     String
   colorKey String
 
   recipes RecipeTag[]
+
+  @@unique([userId, name])
 }
 
 model RecipeTag {
@@ -76,6 +108,8 @@ model RecipeTag {
 
 model PlannedMeal {
   id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   date       String
   mealType   MealType
   recipeId   String
@@ -83,16 +117,18 @@ model PlannedMeal {
   multiplier Int      @default(1)
   createdAt  DateTime @default(now())
 
-  @@index([date, mealType])
+  @@index([userId, date, mealType])
 }
 
 model ShoppingListItemCheck {
   id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   weekStart      String
   ingredientName String
   unit           String
   checked        Boolean  @default(false)
   updatedAt      DateTime @updatedAt
 
-  @@unique([weekStart, ingredientName, unit])
+  @@unique([userId, weekStart, ingredientName, unit])
 }

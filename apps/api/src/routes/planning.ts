@@ -44,7 +44,7 @@ export async function planningRoutes(app: FastifyInstance) {
 
     const dates = getWeekDates(parsed.data.weekStart);
     const meals = await prisma.plannedMeal.findMany({
-      where: { date: { in: dates } },
+      where: { userId: request.userId, date: { in: dates } },
       include: plannedMealInclude,
       orderBy: { createdAt: 'asc' },
     });
@@ -56,11 +56,14 @@ export async function planningRoutes(app: FastifyInstance) {
     if (!parsed.success) return sendValidationError(reply, parsed.error);
     const data = parsed.data;
 
-    const recipe = await prisma.recipe.findUnique({ where: { id: data.recipeId } });
+    const recipe = await prisma.recipe.findFirst({
+      where: { id: data.recipeId, userId: request.userId },
+    });
     if (!recipe) throw new NotFoundError('Recette introuvable.');
 
     const meal = await prisma.plannedMeal.create({
       data: {
+        userId: request.userId,
         date: data.date,
         mealType: data.mealType,
         multiplier: data.multiplier,
@@ -76,7 +79,7 @@ export async function planningRoutes(app: FastifyInstance) {
     const parsed = updatePlannedMealSchema.safeParse(request.body);
     if (!parsed.success) return sendValidationError(reply, parsed.error);
 
-    const existing = await prisma.plannedMeal.findUnique({ where: { id } });
+    const existing = await prisma.plannedMeal.findFirst({ where: { id, userId: request.userId } });
     if (!existing) throw new NotFoundError('Repas planifié introuvable.');
 
     const meal = await prisma.plannedMeal.update({
@@ -89,7 +92,7 @@ export async function planningRoutes(app: FastifyInstance) {
 
   app.delete('/api/planning/:id', async (request, reply) => {
     const { id } = request.params as { id: string };
-    const existing = await prisma.plannedMeal.findUnique({ where: { id } });
+    const existing = await prisma.plannedMeal.findFirst({ where: { id, userId: request.userId } });
     if (!existing) throw new NotFoundError('Repas planifié introuvable.');
     await prisma.plannedMeal.delete({ where: { id } });
     return reply.status(204).send();

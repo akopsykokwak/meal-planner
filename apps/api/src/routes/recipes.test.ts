@@ -2,14 +2,19 @@ import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../app.js';
 import { prisma } from '../lib/prisma.js';
-import { resetDb, validRecipePayload } from '../test/helpers.js';
+import {
+  type AuthenticatedInject,
+  createAuthenticatedUser, resetDb, validRecipePayload } from '../test/helpers.js';
 
 describe('recipes routes', () => {
   let app: FastifyInstance;
+  let inject: AuthenticatedInject;
+  let userId: string;
 
   beforeEach(async () => {
     await resetDb();
     app = await buildApp();
+    ({ inject, id: userId } = await createAuthenticatedUser(app));
   });
 
   afterEach(async () => {
@@ -21,13 +26,13 @@ describe('recipes routes', () => {
   });
 
   async function createTag(name = 'Maison', colorKey = 'maison') {
-    const res = await app.inject({ method: 'POST', url: '/api/tags', payload: { name, colorKey } });
+    const res = await inject({ method: 'POST', url: '/api/tags', payload: { name, colorKey } });
     return JSON.parse(res.body) as { id: string };
   }
 
   it('creates a recipe with ingredients, steps and tags', async () => {
     const tag = await createTag();
-    const res = await app.inject({
+    const res = await inject({
       method: 'POST',
       url: '/api/recipes',
       payload: validRecipePayload({ name: 'Soupe', tagIds: [tag.id] }),
@@ -41,7 +46,7 @@ describe('recipes routes', () => {
   });
 
   it('rejects a recipe without ingredients', async () => {
-    const res = await app.inject({
+    const res = await inject({
       method: 'POST',
       url: '/api/recipes',
       payload: validRecipePayload({ ingredients: [] }),
@@ -51,7 +56,7 @@ describe('recipes routes', () => {
   });
 
   it('rejects an unknown tagId', async () => {
-    const res = await app.inject({
+    const res = await inject({
       method: 'POST',
       url: '/api/recipes',
       payload: validRecipePayload({ tagIds: ['unknown-id'] }),
@@ -60,40 +65,45 @@ describe('recipes routes', () => {
   });
 
   it('returns 404 for an unknown recipe', async () => {
-    const res = await app.inject({ method: 'GET', url: '/api/recipes/unknown-id' });
+    const res = await inject({ method: 'GET', url: '/api/recipes/unknown-id' });
     expect(res.statusCode).toBe(404);
   });
 
   it('filters recipes by mealType and search', async () => {
-    await app.inject({
+    await inject({
       method: 'POST',
       url: '/api/recipes',
       payload: validRecipePayload({ name: 'Œufs brouillés', mealType: 'BREAKFAST' }),
     });
-    await app.inject({
+    await inject({
       method: 'POST',
       url: '/api/recipes',
       payload: validRecipePayload({ name: 'Pâtes carbonara', mealType: 'DINNER' }),
     });
 
-    const byMealType = await app.inject({ method: 'GET', url: '/api/recipes?mealType=DINNER' });
+    const byMealType = await inject({ method: 'GET', url: '/api/recipes?mealType=DINNER' });
     expect(JSON.parse(byMealType.body)).toHaveLength(1);
 
-    const bySearch = await app.inject({ method: 'GET', url: '/api/recipes?search=Pâtes' });
+    const bySearch = await inject({ method: 'GET', url: '/api/recipes?search=Pâtes' });
     const searchResults = JSON.parse(bySearch.body);
     expect(searchResults).toHaveLength(1);
     expect(searchResults[0].name).toBe('Pâtes carbonara');
+
+    const byLowercase = await inject({ method: 'GET', url: '/api/recipes?search=carbo' });
+    expect(JSON.parse(byLowercase.body)).toHaveLength(1);
+    const byUppercase = await inject({ method: 'GET', url: '/api/recipes?search=PÂTES' });
+    expect(JSON.parse(byUppercase.body)).toHaveLength(1);
   });
 
   it('updates a recipe, replacing its ingredients and steps', async () => {
-    const createRes = await app.inject({
+    const createRes = await inject({
       method: 'POST',
       url: '/api/recipes',
       payload: validRecipePayload(),
     });
     const created = JSON.parse(createRes.body);
 
-    const updateRes = await app.inject({
+    const updateRes = await inject({
       method: 'PUT',
       url: `/api/recipes/${created.id}`,
       payload: validRecipePayload({
@@ -111,7 +121,7 @@ describe('recipes routes', () => {
   });
 
   it('returns 404 when updating an unknown recipe', async () => {
-    const res = await app.inject({
+    const res = await inject({
       method: 'PUT',
       url: '/api/recipes/unknown-id',
       payload: validRecipePayload(),
@@ -120,17 +130,17 @@ describe('recipes routes', () => {
   });
 
   it('deletes a recipe and cascades planned meals', async () => {
-    const createRes = await app.inject({
+    const createRes = await inject({
       method: 'POST',
       url: '/api/recipes',
       payload: validRecipePayload(),
     });
     const created = JSON.parse(createRes.body);
     await prisma.plannedMeal.create({
-      data: { date: '2026-11-02', mealType: 'BREAKFAST', recipeId: created.id },
+      data: { userId, date: '2026-11-02', mealType: 'BREAKFAST', recipeId: created.id },
     });
 
-    const deleteRes = await app.inject({ method: 'DELETE', url: `/api/recipes/${created.id}` });
+    const deleteRes = await inject({ method: 'DELETE', url: `/api/recipes/${created.id}` });
     expect(deleteRes.statusCode).toBe(204);
 
     const plannedCount = await prisma.plannedMeal.count();

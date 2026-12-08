@@ -1,7 +1,11 @@
 import { PrismaClient, type MealType } from '@prisma/client';
 import { getWeekDates, getWeekStart } from 'shared';
+import { hashPassword } from '../src/lib/password.js';
 
 const prisma = new PrismaClient();
+
+const DEMO_EMAIL = 'demo@miam.local';
+const DEMO_PASSWORD = 'miam1234';
 
 const TAGS = [
   { name: 'Maison', colorKey: 'maison' },
@@ -458,19 +462,18 @@ const RECIPES: RecipeSeed[] = [
 ];
 
 async function main() {
-  console.log('Nettoyage des données existantes…');
-  await prisma.shoppingListItemCheck.deleteMany();
-  await prisma.plannedMeal.deleteMany();
-  await prisma.recipeTag.deleteMany();
-  await prisma.recipeStep.deleteMany();
-  await prisma.recipeIngredient.deleteMany();
-  await prisma.recipe.deleteMany();
-  await prisma.tag.deleteMany();
+  // Seul le compte de démo est réinitialisé (cascade sur ses données) : les comptes créés
+  // via l'inscription ne sont jamais touchés par le seed.
+  console.log('Réinitialisation du compte de démo…');
+  await prisma.user.deleteMany({ where: { email: DEMO_EMAIL } });
+  const user = await prisma.user.create({
+    data: { email: DEMO_EMAIL, passwordHash: await hashPassword(DEMO_PASSWORD) },
+  });
 
   console.log('Création des tags…');
   const tagByName = new Map<string, string>();
   for (const tag of TAGS) {
-    const created = await prisma.tag.create({ data: tag });
+    const created = await prisma.tag.create({ data: { ...tag, userId: user.id } });
     tagByName.set(tag.name, created.id);
   }
 
@@ -479,6 +482,7 @@ async function main() {
   for (const recipe of RECIPES) {
     const created = await prisma.recipe.create({
       data: {
+        userId: user.id,
         name: recipe.name,
         emoji: recipe.emoji,
         mealType: recipe.mealType,
@@ -543,10 +547,11 @@ async function main() {
   for (const planned of PLANNING) {
     await prisma.plannedMeal.create({
       data: {
+        userId: user.id,
         date: planned.date,
         mealType: planned.mealType,
         multiplier: planned.multiplier ?? 1,
-        recipe: { connect: { id: recipeByName.get(planned.recipe) } },
+        recipeId: recipeByName.get(planned.recipe)!,
       },
     });
   }
@@ -554,6 +559,7 @@ async function main() {
   console.log(
     `Seed terminé : ${RECIPES.length} recettes, ${TAGS.length} tags, ${PLANNING.length} repas planifiés (semaine du ${mon}).`,
   );
+  console.log(`Compte de démo : ${DEMO_EMAIL} / ${DEMO_PASSWORD}`);
 }
 
 main()
