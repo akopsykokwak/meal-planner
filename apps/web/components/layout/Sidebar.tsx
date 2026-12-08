@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LogoutButton } from "@/components/auth/LogoutButton";
 import { NAV_ITEMS } from "./nav-items";
 import { NavLink } from "./NavLink";
 
@@ -21,9 +22,11 @@ export function Sidebar() {
         ))}
       </nav>
 
+      <LogoutButton variant="sidebar" />
+
       <Link
         href="/courses"
-        className="mt-auto flex items-center justify-center gap-2 rounded-pill bg-accent px-4 py-3 text-sm font-semibold text-accent-foreground shadow-card transition-opacity hover:opacity-90"
+        className="flex items-center justify-center gap-2 rounded-pill bg-accent px-4 py-3 text-sm font-semibold text-accent-foreground shadow-card transition-opacity hover:opacity-90"
       >
         🛒 Liste de courses
       </Link>

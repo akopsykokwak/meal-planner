@@ -2,13 +2,15 @@ import type {
   CreatePlannedMealInput,
   CreateRecipeInput,
   CreateTagInput,
+  LoginInput,
   MealType,
+  RegisterInput,
   UpdatePlannedMealInput,
   UpdateRecipeInput,
   UpdateShoppingListItemInput,
   UpdateTagInput,
 } from "shared";
-import type { PlannedMeal, Recipe, ShoppingListItem, Tag } from "./types";
+import type { CurrentUser, PlannedMeal, Recipe, ShoppingListItem, Tag } from "./types";
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
@@ -31,6 +33,7 @@ export class ApiError extends Error {
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
+    credentials: "include",
     headers: {
       ...(init?.body ? { "Content-Type": "application/json" } : {}),
       ...init?.headers,
@@ -100,6 +103,7 @@ export async function uploadPhoto(file: File): Promise<{ url: string }> {
   const res = await fetch(`${API_BASE_URL}/api/uploads/photo`, {
     method: "POST",
     body: formData,
+    credentials: "include",
   });
   const body = await res.json().catch(() => null);
   if (!res.ok) {
@@ -163,4 +167,26 @@ export function updateShoppingListItem(input: UpdateShoppingListItemInput): Prom
     method: "PATCH",
     body: JSON.stringify(input),
   });
+}
+
+export function register(input: RegisterInput): Promise<CurrentUser> {
+  return apiFetch<CurrentUser>("/api/auth/register", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function login(input: LoginInput): Promise<CurrentUser> {
+  return apiFetch<CurrentUser>("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function logout(): Promise<void> {
+  return apiFetch<void>("/api/auth/logout", { method: "POST" });
+}
+
+export function getCurrentUser(): Promise<CurrentUser> {
+  return apiFetch<CurrentUser>("/api/auth/me");
 }

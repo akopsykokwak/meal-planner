@@ -59,3 +59,8 @@ export type ShoppingListItem = {
   quantity: number;
   checked: boolean;
 };
+
+export type CurrentUser = {
+  id: string;
+  email: string;
+};
