@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens extraits visuellement de docs/Miam_Planner.pdf (maquette bureau 1280px /
+ * mobile 390px). Valeurs approximatives (PDF aplati, pas de valeurs exactes exploitables) —
+ * ajustables sur feedback. Thème clair uniquement, pas de mode sombre (hors maquette/périmètre).
+ */
+@theme {
+  --color-cream: #fbf7ec;
+  --color-sidebar: #e3efdd;
+  --color-accent: #f2c94c;
+  --color-accent-foreground: #4a3b06;
+
+  --color-card: #ffffff;
+  --color-ink: #2f3e2e;
+  --color-muted: #6b7280;
+  --color-border-subtle: #e5e1d3;
+
+  --color-meal-breakfast: #fbf3d5;
+  --color-meal-lunch: #e8f5e7;
+  --color-meal-dinner: #e4f0fb;
+  --color-meal-snack: #fbe7ed;
+
+  --color-tag-maison: #f2994a;
+  --color-tag-sain: #27ae60;
+  --color-tag-rapide: #2f80ed;
+  --color-tag-vegetarien: #9b51e0;
+  --color-tag-festif: #eb5757;
+  --color-tag-neutral: #9ca3af;
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --radius-card: 1rem;
+  --radius-pill: 999px;
+
+  --shadow-card:
+    0 1px 2px rgba(47, 62, 46, 0.04), 0 4px 10px rgba(47, 62, 46, 0.06);
+}
+
+body {
+  background: var(--color-cream);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-tag-rapide);
+  outline-offset: 2px;
+}
