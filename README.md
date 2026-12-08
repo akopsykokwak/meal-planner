@@ -78,6 +78,10 @@ pnpm build
 
 - **Comptes** : inscription et connexion par email + mot de passe, session persistante
   (30 jours), déconnexion. Données privées par compte.
+- **Profil** (`/profil`) : pseudo, avatar (photo recadrable ou emoji sur fond de couleur),
+  foyer Solo / Duo / Famille (portions par défaut et multiplicateur proposé au planning),
+  premier jour de semaine (lundi ou dimanche), types de repas affichés, changement d'email et
+  de mot de passe, suppression du compte.
 - **Recettes** : CRUD complet (ingrédients, étapes, tags créables, type de repas, photo
   optionnelle), liste avec recherche et filtres.
 - **Planning** : calendrier hebdomadaire sur la page d'accueil, glisser-déposer (avec
@@ -86,10 +90,10 @@ pnpm build
 - **Liste de courses** : ingrédients de la semaine agrégés automatiquement, cases à cocher
   persistées, suit la semaine affichée dans le planning.
 
-Profils, statistiques, notifications et déploiement sont hors périmètre pour l'instant — voir
+Statistiques, notifications et déploiement sont hors périmètre pour l'instant — voir
 `CLAUDE.md`.
 
 ## État du projet
 
-V1 complète, plus les comptes utilisateurs et PostgreSQL (voir `CLAUDE.md`). 88 tests
+V1 complète, plus les comptes utilisateurs, le profil et PostgreSQL (voir `CLAUDE.md`). 129 tests
 automatisés (logique partagée, API, composants front).
