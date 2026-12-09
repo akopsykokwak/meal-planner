@@ -182,6 +182,13 @@ Réponses JSON, erreurs au format `{ error: { code, message } }`, validation Zod
   (`recipe:<id>` depuis le panneau recettes, `meal:<id>` pour un repas déjà planifié,
   `slot:<date>:<mealType>` pour une case du planning) et portent les données utiles dans
   `data.current` (`WeekGridDesktop.tsx`) — évite d'avoir à re-fetch l'objet au `onDragEnd`.
+  Le panneau « Mes recettes » est un tiroir **fixé au bord droit de l'écran et superposé** à
+  la grille (`RecipeDrawer.tsx`, fermé par défaut : seul l'onglet « dépasse ; » ou Échap le
+  referme, et `WeekGridDesktop` le ferme au début du glisser d'une recette pour libérer la fin de
+  semaine ; conteneur `pointer-events-none` pour que la zone sous l'onglet laisse passer clics
+  et dépôts vers la grille ; contenu `inert` une fois fermé), rendu **à l'intérieur** du `DndContext` de
+  `WeekGridDesktop` : un `useDraggable` hors du contexte ne reçoit aucun écouteur et ne peut
+  pas être glissé, sans erreur visible (bug présent jusqu'à l'étape 13).
   Semaine affichée pilotée par le paramètre d'URL `?semaine=YYYY-MM-DD`
   (`hooks/useSelectedWeek.ts`), partagé entre `/` et `/courses` (étape 9).
 - **Auth côté front** : pages dans les groupes de routes `app/(app)/` (avec `ResponsiveShell`)
@@ -217,7 +224,9 @@ Tokens Tailwind dans `apps/web` (couleurs, rayons, ombres), extraits visuellemen
   `meal-breakfast/lunch/dinner/snack`, `tag-*`, `radius-card`, `radius-pill`, `shadow-card`.
 - Thème clair uniquement, pas de mode sombre (absent de la maquette, non demandé).
 - Shell responsive (`components/layout/`) : bascule Sidebar ↔ MobileHeader/BottomNav au
-  breakpoint `lg` (1024px) — pas de seuil explicite dans la maquette, choisi entre les deux
+  breakpoint `lg` (1024px). Sidebar `sticky` à hauteur d'écran (`h-dvh`) ; la colonne
+  principale a `min-w-0` pour que les contenus larges (grille du planning) défilent dans
+  leur propre conteneur au lieu d'élargir la page — pas de seuil explicite dans la maquette, choisi entre les deux
   largeurs de référence (390px/1280px).
 
 ## Tests
@@ -238,14 +247,14 @@ Tokens Tailwind dans `apps/web` (couleurs, rayons, ombres), extraits visuellemen
   corps multipart construit à la main (`multipartFile`, `TINY_PNG` dans `src/test/helpers.ts`) ;
   les fichiers créés sont supprimés après chaque test.
 - `apps/web` : React Testing Library + Vitest (`vitest.config.ts`, environnement `jsdom`,
-  cleanup auto après chaque test dans `vitest.setup.ts`). 25 tests : `LoginForm` (validation,
+  cleanup auto après chaque test dans `vitest.setup.ts`). 28 tests : `RecipeDrawer` (ouverture/fermeture, Échap, `inert`), `LoginForm` (validation,
   redirection, erreur API), `RegisterForm` (pseudo), `PreferencesForm`, `Avatar`, calculs de
   recadrage (`components/profile/crop.ts`, le canvas n'existant pas dans jsdom, l'export est
   vérifié manuellement), `safeRedirectPath`, `TagBadge` (rendu),
   `ShoppingListItemRow` (toggle, style coché), `RecipeForm` (validation Zod bloquant la
   soumission, soumission réussie avec les bonnes données). Hooks TanStack Query et
   `next/navigation` mockés via `vi.mock` plutôt que de monter un vrai `QueryClientProvider`.
-- Lancer : `pnpm test` (racine) ou `pnpm --filter <app> test`. 129 tests au total.
+- Lancer : `pnpm test` (racine) ou `pnpm --filter <app> test`. 132 tests au total.
 
 ## Décisions d'architecture
 

@@ -20,6 +20,8 @@ import type { PlannedMeal, Recipe } from "@/lib/types";
 import { AddMealModal } from "./AddMealModal";
 import { MealDetailDialog } from "./MealDetailDialog";
 import { MealSlot } from "./MealSlot";
+import { RecipeDrawer } from "./RecipeDrawer";
+import { RecipeSidePanel } from "./RecipeSidePanel";
 
 type ActiveDrag = { emoji: string; label: string } | null;
 type DragData =
@@ -39,6 +41,7 @@ export function WeekGridDesktop({ weekStart }: { weekStart: string }) {
   const [selectedMeal, setSelectedMeal] = useState<PlannedMeal | null>(null);
   const [activeDrag, setActiveDrag] = useState<ActiveDrag>(null);
   const [dragError, setDragError] = useState<string | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -52,8 +55,11 @@ export function WeekGridDesktop({ weekStart }: { weekStart: string }) {
   function handleDragStart(event: DragStartEvent) {
     const data = event.active.data.current as DragData;
     if (!data) return;
-    if (data.type === "recipe") setActiveDrag({ emoji: data.recipe.emoji, label: data.recipe.name });
-    else setActiveDrag({ emoji: data.meal.recipe.emoji, label: data.meal.recipe.name });
+    if (data.type === "recipe") {
+      setActiveDrag({ emoji: data.recipe.emoji, label: data.recipe.name });
+      // Le tiroir recouvre la fin de semaine : on le referme pour pouvoir déposer partout.
+      setDrawerOpen(false);
+    } else setActiveDrag({ emoji: data.meal.recipe.emoji, label: data.meal.recipe.name });
   }
 
   function handleDragEnd(event: DragEndEvent) {
@@ -113,51 +119,60 @@ export function WeekGridDesktop({ weekStart }: { weekStart: string }) {
       )}
       {isLoading && <p className="mb-2 text-sm text-muted">Chargement du planning…</p>}
 
-      <div
-        aria-busy={isLoading}
-        className="grid flex-1 gap-px overflow-x-auto rounded-card bg-border-subtle"
-        style={{ gridTemplateColumns: "140px repeat(7, minmax(140px, 1fr))" }}
-      >
-        <div className="bg-cream" />
-        {dates.map((date) => {
-          const isToday = date === today();
-          const day = Number(date.split("-")[2]);
-          return (
-            <div key={date} className="flex flex-col items-center gap-1 bg-cream py-2">
-              <span className="text-xs font-semibold text-muted">{weekdayLabelFr(date)}</span>
-              <span
-                className={`flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold ${
-                  isToday ? "bg-accent text-accent-foreground" : "text-ink"
-                }`}
-              >
-                {day}
-              </span>
-            </div>
-          );
-        })}
-
-        {visibleMealTypes.map((mealType) => (
-          <Fragment key={mealType}>
-            <div
-              className={`flex items-center gap-2 px-3 text-sm font-semibold text-ink ${MEAL_TYPE_META[mealType].bg}`}
-            >
-              <span aria-hidden>{MEAL_TYPE_META[mealType].icon}</span>
-              {MEAL_TYPE_LABELS[mealType]}
-            </div>
-            {dates.map((date) => (
-              <div key={`${date}-${mealType}`} className={MEAL_TYPE_META[mealType].bg}>
-                <MealSlot
-                  date={date}
-                  mealType={mealType}
-                  meals={mealsFor(date, mealType)}
-                  onAddClick={() => setAddTarget({ date, mealType })}
-                  onSelectMeal={setSelectedMeal}
-                />
+      {/* `min-w-0` : sans lui, la grille (≥ 1120 px) élargit la page au lieu de défiler dans son
+          propre conteneur `overflow-x-auto`. */}
+      <div className="min-w-0">
+        <div
+          aria-busy={isLoading}
+          className="grid gap-px overflow-x-auto rounded-card bg-border-subtle"
+          style={{ gridTemplateColumns: "140px repeat(7, minmax(140px, 1fr))" }}
+        >
+          <div className="bg-cream" />
+          {dates.map((date) => {
+            const isToday = date === today();
+            const day = Number(date.split("-")[2]);
+            return (
+              <div key={date} className="flex flex-col items-center gap-1 bg-cream py-2">
+                <span className="text-xs font-semibold text-muted">{weekdayLabelFr(date)}</span>
+                <span
+                  className={`flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold ${
+                    isToday ? "bg-accent text-accent-foreground" : "text-ink"
+                  }`}
+                >
+                  {day}
+                </span>
               </div>
-            ))}
-          </Fragment>
-        ))}
+            );
+          })}
+
+          {visibleMealTypes.map((mealType) => (
+            <Fragment key={mealType}>
+              <div
+                className={`flex items-center gap-2 px-3 text-sm font-semibold text-ink ${MEAL_TYPE_META[mealType].bg}`}
+              >
+                <span aria-hidden>{MEAL_TYPE_META[mealType].icon}</span>
+                {MEAL_TYPE_LABELS[mealType]}
+              </div>
+              {dates.map((date) => (
+                <div key={`${date}-${mealType}`} className={MEAL_TYPE_META[mealType].bg}>
+                  <MealSlot
+                    date={date}
+                    mealType={mealType}
+                    meals={mealsFor(date, mealType)}
+                    onAddClick={() => setAddTarget({ date, mealType })}
+                    onSelectMeal={setSelectedMeal}
+                  />
+                </div>
+              ))}
+            </Fragment>
+          ))}
+        </div>
       </div>
+
+      {/* Dans le DndContext : les recettes du panneau doivent pouvoir être glissées vers la grille. */}
+      <RecipeDrawer open={drawerOpen} onOpenChange={setDrawerOpen}>
+        <RecipeSidePanel />
+      </RecipeDrawer>
 
       <DragOverlay>
         {activeDrag ? (

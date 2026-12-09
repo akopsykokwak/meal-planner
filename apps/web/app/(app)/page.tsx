@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { addWeeks } from "shared";
 import { useSelectedWeek } from "@/hooks/useSelectedWeek";
 import { WeekHeader } from "@/components/planning/WeekHeader";
-import { RecipeSidePanel } from "@/components/planning/RecipeSidePanel";
 import { WeekGridDesktop } from "@/components/planning/WeekGridDesktop";
 import { MobilePlanning } from "@/components/planning/MobilePlanning";
 
@@ -19,9 +18,8 @@ function PlanningContent() {
         onNextWeek={() => setWeekStart(addWeeks(weekStart, 1))}
       />
 
-      <div className="hidden gap-6 lg:flex">
+      <div className="hidden lg:block">
         <WeekGridDesktop weekStart={weekStart} />
-        <RecipeSidePanel />
       </div>
 
       <div className="lg:hidden">
