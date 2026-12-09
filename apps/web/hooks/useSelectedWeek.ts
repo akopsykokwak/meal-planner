@@ -3,13 +3,15 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 import { getWeekStart } from "shared";
+import { usePreferences } from "./usePreferences";
 
 export function useSelectedWeek() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { weekStartsOn } = usePreferences();
 
-  const weekStart = searchParams.get("semaine") ?? getWeekStart();
+  const weekStart = searchParams.get("semaine") ?? getWeekStart(new Date(), weekStartsOn);
 
   const setWeekStart = useCallback(
     (next: string) => {

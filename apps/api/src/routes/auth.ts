@@ -9,6 +9,7 @@ import {
   SESSION_COOKIE,
   sessionCookieOptions,
 } from '../lib/session.js';
+import { serializeUser } from '../lib/serialize-user.js';
 import { sendValidationError } from '../lib/validation.js';
 import { requireAuth } from '../plugins/auth.js';
 
@@ -26,17 +27,16 @@ export async function authRoutes(app: FastifyInstance) {
     async (request, reply) => {
       const parsed = registerSchema.safeParse(request.body);
       if (!parsed.success) return sendValidationError(reply, parsed.error);
-      const { email, password } = parsed.data;
+      const { displayName, email, password } = parsed.data;
 
       const existing = await prisma.user.findUnique({ where: { email } });
       if (existing) throw new ConflictError('Un compte existe déjà avec cet email.');
 
       const user = await prisma.user.create({
-        data: { email, passwordHash: await hashPassword(password) },
-        select: { id: true, email: true },
+        data: { displayName, email, passwordHash: await hashPassword(password) },
       });
       await startSession(reply, user.id);
-      return reply.status(201).send(user);
+      return reply.status(201).send(serializeUser(user));
     },
   );
 
@@ -55,7 +55,7 @@ export async function authRoutes(app: FastifyInstance) {
       }
 
       await startSession(reply, user.id);
-      return { id: user.id, email: user.email };
+      return serializeUser(user);
     },
   );
 
@@ -67,9 +67,7 @@ export async function authRoutes(app: FastifyInstance) {
   });
 
   app.get('/api/auth/me', { onRequest: requireAuth }, async (request) => {
-    return prisma.user.findUniqueOrThrow({
-      where: { id: request.userId },
-      select: { id: true, email: true },
-    });
+    const user = await prisma.user.findUniqueOrThrow({ where: { id: request.userId } });
+    return serializeUser(user);
   });
 }

@@ -5,6 +5,7 @@ import { prisma } from '../lib/prisma.js';
 import { extractSessionCookie, resetDb, TEST_PASSWORD } from '../test/helpers.js';
 
 const credentials = {
+  displayName: 'Camille',
   email: 'camille@example.com',
   password: TEST_PASSWORD,
   passwordConfirmation: TEST_PASSWORD,

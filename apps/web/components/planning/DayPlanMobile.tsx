@@ -1,6 +1,7 @@
 "use client";
 
-import { MEAL_TYPES, MEAL_TYPE_LABELS, type MealType } from "shared";
+import { MEAL_TYPE_LABELS, type MealType } from "shared";
+import { usePreferences } from "@/hooks/usePreferences";
 import { TagBadge } from "@/components/recipes/TagBadge";
 import { MEAL_TYPE_META } from "@/lib/meal-type-meta";
 import type { PlannedMeal } from "@/lib/types";
@@ -13,9 +14,10 @@ type DayPlanMobileProps = {
 };
 
 export function DayPlanMobile({ date, meals, onAddClick, onSelectMeal }: DayPlanMobileProps) {
+  const { visibleMealTypes } = usePreferences();
   return (
     <div className="flex flex-col gap-3">
-      {MEAL_TYPES.map((mealType) => {
+      {visibleMealTypes.map((mealType) => {
         const mealsForType = meals.filter((meal) => meal.date === date && meal.mealType === mealType);
         return (
           <section key={mealType} className={`rounded-card p-3 ${MEAL_TYPE_META[mealType].bg}`}>

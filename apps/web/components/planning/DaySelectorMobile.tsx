@@ -1,6 +1,6 @@
 "use client";
 
-import { WEEKDAY_LABELS_FR, today } from "shared";
+import { today, weekdayLabelFr } from "shared";
 
 type DaySelectorMobileProps = {
   dates: string[];
@@ -17,7 +17,7 @@ export function DaySelectorMobile({
 }: DaySelectorMobileProps) {
   return (
     <div aria-label="Choisir un jour" className="flex gap-1 overflow-x-auto">
-      {dates.map((date, index) => {
+      {dates.map((date) => {
         const isSelected = date === selectedDate;
         const isToday = date === today();
         const day = Number(date.split("-")[2]);
@@ -29,7 +29,7 @@ export function DaySelectorMobile({
             onClick={() => onSelect(date)}
             className="flex flex-1 flex-col items-center gap-1 rounded-card px-1 py-2"
           >
-            <span className="text-[11px] font-semibold text-muted">{WEEKDAY_LABELS_FR[index]}</span>
+            <span className="text-[11px] font-semibold text-muted">{weekdayLabelFr(date)}</span>
             <span
               className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold ${
                 isSelected

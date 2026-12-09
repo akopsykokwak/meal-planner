@@ -4,5 +4,7 @@ export * from './schemas/recipe.js';
 export * from './schemas/planning.js';
 export * from './schemas/shopping-list.js';
 export * from './schemas/auth.js';
+export * from './schemas/profile.js';
 export * from './date/week.js';
 export * from './shopping-list/aggregate.js';
+export * from './planning/multiplier.js';

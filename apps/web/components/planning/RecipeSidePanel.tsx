@@ -18,7 +18,7 @@ export function RecipeSidePanel() {
   });
 
   return (
-    <aside className="flex w-80 shrink-0 flex-col gap-3">
+    <aside className="flex min-h-0 flex-1 flex-col gap-3">
       <h2 className="text-sm font-semibold text-ink">Mes recettes</h2>
       <RecipeFilters
         search={search}
@@ -27,10 +27,11 @@ export function RecipeSidePanel() {
         onTagChange={setTag}
         mealType={mealType}
         onMealTypeChange={setMealType}
+        layout="stacked"
       />
       {isLoading && <p className="text-xs text-muted">Chargement…</p>}
       {isError && <p className="text-xs text-tag-festif">Impossible de charger les recettes.</p>}
-      <div className="flex max-h-[70vh] flex-col gap-2 overflow-y-auto">
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1 pb-1">
         {recipes?.length === 0 && <p className="text-xs text-muted">Aucune recette trouvée.</p>}
         {recipes?.map((recipe) => (
           <DraggableRecipe key={recipe.id} recipe={recipe} />

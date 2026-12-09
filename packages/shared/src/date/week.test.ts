@@ -6,6 +6,7 @@ import {
   formatWeekRangeFr,
   getWeekDates,
   getWeekStart,
+  weekdayLabelFr,
   isValidDateString,
   parseDate,
 } from './week';
@@ -46,6 +47,21 @@ describe('getWeekStart', () => {
 
   it('maps a Sunday to the preceding Monday (not the next one)', () => {
     expect(getWeekStart(new Date(2026, 10, 8))).toBe('2026-11-02'); // dimanche
+  });
+  it('starts the week on Sunday when requested', () => {
+    expect(getWeekStart(new Date(2026, 10, 8), 'SUNDAY')).toBe('2026-11-08'); // dimanche
+    expect(getWeekStart(new Date(2026, 10, 5), 'SUNDAY')).toBe('2026-11-01'); // jeudi
+    expect(getWeekStart(new Date(2026, 10, 7), 'SUNDAY')).toBe('2026-11-01'); // samedi
+  });
+});
+
+describe('weekdayLabelFr', () => {
+  it('derives the label from the date, not from its position in the week', () => {
+    expect(weekdayLabelFr('2026-11-02')).toBe('LUN');
+    expect(weekdayLabelFr('2026-11-08')).toBe('DIM');
+    expect(getWeekDates('2026-11-01').map(weekdayLabelFr)).toEqual([
+      'DIM', 'LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM',
+    ]);
   });
 });
 

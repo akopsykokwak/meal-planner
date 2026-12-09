@@ -15,6 +15,10 @@ vi.mock("@/hooks/useTags", () => ({
   useCreateTag: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
+vi.mock("@/hooks/usePreferences", () => ({
+  usePreferences: () => ({ householdSize: 4, weekStartsOn: "MONDAY", visibleMealTypes: [] }),
+}));
+
 vi.mock("@/hooks/useRecipes", () => ({
   useCreateRecipe: () => ({ mutateAsync, isPending: false }),
   useUpdateRecipe: () => ({ mutateAsync, isPending: false }),
@@ -49,6 +53,7 @@ describe("RecipeForm", () => {
       expect.objectContaining({
         name: "Soupe de carottes",
         emoji: "🥕",
+        servings: 4,
         ingredients: [{ name: "Carotte", quantity: 3, unit: "pièce" }],
         steps: [{ text: "Éplucher et cuire les carottes." }],
       }),

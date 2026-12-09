@@ -14,6 +14,7 @@ import { tagRoutes } from './routes/tags.js';
 import { uploadRoutes } from './routes/uploads.js';
 import { planningRoutes } from './routes/planning.js';
 import { shoppingListRoutes } from './routes/shopping-list.js';
+import { profileRoutes } from './routes/profile.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -80,6 +81,7 @@ export async function buildApp() {
     await protectedScope.register(uploadRoutes);
     await protectedScope.register(planningRoutes);
     await protectedScope.register(shoppingListRoutes);
+    await protectedScope.register(profileRoutes);
   });
 
   return app;

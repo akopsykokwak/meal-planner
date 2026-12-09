@@ -13,7 +13,7 @@ export function ResponsiveShell({ children }: { children: ReactNode }) {
         Aller au contenu principal
       </a>
       <Sidebar />
-      <div className="flex flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col">
         <MobileHeader />
         <main id="main-content" className="flex-1 pb-16 lg:pb-0">
           {children}

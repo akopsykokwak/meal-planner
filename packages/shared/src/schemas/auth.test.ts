@@ -17,7 +17,12 @@ describe('loginSchema', () => {
 });
 
 describe('registerSchema', () => {
-  const valid = { email: 'a@b.fr', password: 'motdepasse', passwordConfirmation: 'motdepasse' };
+  const valid = {
+    displayName: 'Camille',
+    email: 'a@b.fr',
+    password: 'motdepasse',
+    passwordConfirmation: 'motdepasse',
+  };
 
   it('accepts a valid payload', () => {
     expect(registerSchema.safeParse(valid).success).toBe(true);
@@ -26,6 +31,10 @@ describe('registerSchema', () => {
   it('rejects a short password', () => {
     const result = registerSchema.safeParse({ ...valid, password: 'court', passwordConfirmation: 'court' });
     expect(result.success).toBe(false);
+  });
+
+  it('requires a display name', () => {
+    expect(registerSchema.safeParse({ ...valid, displayName: '  ' }).success).toBe(false);
   });
 
   it('rejects a mismatched confirmation', () => {

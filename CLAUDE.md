@@ -15,8 +15,11 @@ persistées, version mobile (390px) avec sélecteur de jours et nav basse.
 **Étape 12 (branche `step/07-back`)** : inscription/connexion email + mot de passe, sessions en
 base (cookie httpOnly), toutes les données cloisonnées par utilisateur, passage à PostgreSQL.
 
+**Étape 13 (branche `step/08-profil`)** : page `/profil` — pseudo, avatar (photo recadrée ou
+emoji sur couleur), foyer Solo/Duo/Famille, premier jour de semaine, types de repas affichés,
+changement d'email / de mot de passe, suppression du compte.
+
 **Hors périmètre v1 (prévu plus tard, ne pas implémenter sans demander)** :
-- Profils Famille / Solo / Duo
 - Cartes de statistiques de la semaine (repas, végét., maison, rapides, % planifié)
 - Cloche de notifications
 - Déploiement
@@ -90,6 +93,21 @@ Règles métier clés :
   `scrypt$sel$hash` via `node:crypto`, `src/lib/password.ts`). `Session` : `id` = SHA-256 du
   jeton, le jeton brut n'existe que dans le cookie `miam_session` (httpOnly, SameSite=Lax,
   Secure en production, 30 jours). Session expirée supprimée à la lecture.
+- **Profil** (`User`) : `displayName` (pseudo, nom d'affichage **non unique**, obligatoire,
+  1–40 caractères ; les comptes antérieurs à la migration `profile` ont reçu le début de leur
+  email). Avatar : `avatarUrl` (photo sous `uploads/avatars/`, **prioritaire**) sinon
+  `avatarEmoji` + `avatarColor` (clé de `AVATAR_COLOR_KEYS`), sinon initiales côté front.
+  Choisir un emoji ou une nouvelle photo supprime l'ancien fichier. Sérialisation unique dans
+  `src/lib/serialize-user.ts` (renvoyée par register/login/me et les routes profil).
+- **Préférences** : `householdType` SOLO=1 / DUO=2 / FAMILY=3–8 + `householdSize` (envoyés
+  ensemble, cohérence vérifiée par `updateProfileSchema`) → portions par défaut des nouvelles
+  recettes et multiplicateur proposé au planning (`suggestMultiplier`, `ceil(foyer /
+  portions)`, borné 1–20). `weekStartsOn` MONDAY/SUNDAY → semaine par défaut
+  (`getWeekStart(date, weekStartsOn)`) ; libellés de jours via `weekdayLabelFr(date)`, jamais
+  par index. `hiddenMealTypes` → filtrés **côté API** (`src/lib/preferences.ts`) dans
+  `GET /api/planning` et `GET /api/shopping-list`, au moins un type reste visible ; les repas
+  restent en base. Les cases cochées étant liées au `weekStart`, passer au dimanche repart
+  d'une liste vierge pour la semaine en cours (limitation connue).
 - **Cloisonnement** : `Recipe`, `Tag`, `PlannedMeal`, `ShoppingListItemCheck` ont un `userId`
   obligatoire (FK cascade). Chaque route filtre par `request.userId` ; une ressource d'un autre
   utilisateur répond **404** (pas 403, pour ne pas révéler son existence). Unicité des tags par
@@ -137,6 +155,13 @@ Toutes les autres routes sont enregistrées dans un scope protégé (`app.ts`, h
   `DELETE /api/planning/:id`
 - `GET /api/shopping-list?weekStart=` (ingrédients agrégés de la semaine + état coché),
   `PATCH /api/shopping-list/items` (bascule l'état coché, upsert)
+- `PATCH /api/profile` (pseudo, avatar emoji, préférences — partiel non vide),
+  `POST/DELETE /api/profile/avatar` (multipart, champ `avatar`), `PUT /api/profile/email`,
+  `PUT /api/profile/password` (révoque les **autres** sessions), `DELETE /api/profile`
+  (supprime compte, données et fichiers, efface le cookie). Mot de passe actuel incorrect →
+  **400 `INVALID_PASSWORD`** et non 401 (un 401 déclencherait la redirection vers `/connexion`
+  du front). Fichiers : `src/lib/uploads.ts` (`saveUploadedImage`, `deleteUploadedFile`
+  limité au dossier `uploads/`).
 
 Réponses JSON, erreurs au format `{ error: { code, message } }`, validation Zod (400),
 401 si non connecté, 404 si introuvable ou appartenant à un autre utilisateur, 409 si conflit (ex. tag en double). Schémas Zod dans
@@ -157,6 +182,13 @@ Réponses JSON, erreurs au format `{ error: { code, message } }`, validation Zod
   (`recipe:<id>` depuis le panneau recettes, `meal:<id>` pour un repas déjà planifié,
   `slot:<date>:<mealType>` pour une case du planning) et portent les données utiles dans
   `data.current` (`WeekGridDesktop.tsx`) — évite d'avoir à re-fetch l'objet au `onDragEnd`.
+  Le panneau « Mes recettes » est un tiroir **fixé au bord droit de l'écran et superposé** à
+  la grille (`RecipeDrawer.tsx`, fermé par défaut : seul l'onglet « dépasse ; », Échap ou un clic en
+  dehors le referme, et `WeekGridDesktop` le ferme au début du glisser d'une recette pour libérer la fin de
+  semaine ; conteneur `pointer-events-none` pour que la zone sous l'onglet laisse passer clics
+  et dépôts vers la grille ; contenu `inert` une fois fermé), rendu **à l'intérieur** du `DndContext` de
+  `WeekGridDesktop` : un `useDraggable` hors du contexte ne reçoit aucun écouteur et ne peut
+  pas être glissé, sans erreur visible (bug présent jusqu'à l'étape 13).
   Semaine affichée pilotée par le paramètre d'URL `?semaine=YYYY-MM-DD`
   (`hooks/useSelectedWeek.ts`), partagé entre `/` et `/courses` (étape 9).
 - **Auth côté front** : pages dans les groupes de routes `app/(app)/` (avec `ResponsiveShell`)
@@ -192,7 +224,9 @@ Tokens Tailwind dans `apps/web` (couleurs, rayons, ombres), extraits visuellemen
   `meal-breakfast/lunch/dinner/snack`, `tag-*`, `radius-card`, `radius-pill`, `shadow-card`.
 - Thème clair uniquement, pas de mode sombre (absent de la maquette, non demandé).
 - Shell responsive (`components/layout/`) : bascule Sidebar ↔ MobileHeader/BottomNav au
-  breakpoint `lg` (1024px) — pas de seuil explicite dans la maquette, choisi entre les deux
+  breakpoint `lg` (1024px). Sidebar `sticky` à hauteur d'écran (`h-dvh`) ; la colonne
+  principale a `min-w-0` pour que les contenus larges (grille du planning) défilent dans
+  leur propre conteneur au lieu d'élargir la page — pas de seuil explicite dans la maquette, choisi entre les deux
   largeurs de référence (390px/1280px).
 
 ## Tests
@@ -200,24 +234,27 @@ Tokens Tailwind dans `apps/web` (couleurs, rayons, ombres), extraits visuellemen
 - `packages/shared` : logique pure — utilitaires de semaine (`src/date/week.test.ts`, 14 tests)
   et agrégation de la liste de courses (`src/shopping-list/aggregate.test.ts`, 8 tests :
   fusion par nom/unité normalisés, unités différentes non fusionnées, multiplicateur,
-  arrondi, tri alphabétique français), schémas d'auth (`src/schemas/auth.test.ts`, 6 tests).
-  28 tests au total.
+  arrondi, tri alphabétique français), schémas d'auth et de profil, `suggestMultiplier`,
+  semaine au dimanche et `weekdayLabelFr`. 41 tests au total.
 - `apps/api` : routes testées via `fastify.inject()` (succès, 400, 404, 409) — voir
-  `src/routes/*.test.ts` (48 tests : auth, isolation entre utilisateurs, recettes, tags,
-  planning, liste de courses). Base PostgreSQL dédiée `miam_test` (surchargeable via
+  `src/routes/*.test.ts` (63 tests : auth, profil, isolation entre utilisateurs, recettes,
+  tags, planning, liste de courses). Base PostgreSQL dédiée `miam_test` (surchargeable via
   `TEST_DATABASE_URL`, Postgres doit tourner : `docker compose up -d`), migrée via
   `vitest.global-setup.ts` (`prisma migrate deploy`), remise à zéro avant chaque test
   (`src/test/helpers.ts`). `createAuthenticatedUser(app)` inscrit un utilisateur et renvoie un
   `inject` qui ajoute le cookie. Tests non parallélisés entre fichiers
-  (`fileParallelism: false`) car ils partagent la même base. L'upload photo est vérifié manuellement (pas de test automatisé —
-  multipart via `.inject()` jugé disproportionné pour la valeur ajoutée).
+  (`fileParallelism: false`) car ils partagent la même base. Envois d'images testés avec un
+  corps multipart construit à la main (`multipartFile`, `TINY_PNG` dans `src/test/helpers.ts`) ;
+  les fichiers créés sont supprimés après chaque test.
 - `apps/web` : React Testing Library + Vitest (`vitest.config.ts`, environnement `jsdom`,
-  cleanup auto après chaque test dans `vitest.setup.ts`). 12 tests : `LoginForm` (validation,
-  redirection, erreur API), `safeRedirectPath`, `TagBadge` (rendu),
+  cleanup auto après chaque test dans `vitest.setup.ts`). 29 tests : `RecipeDrawer` (ouverture/fermeture, Échap, clic extérieur, `inert`), `LoginForm` (validation,
+  redirection, erreur API), `RegisterForm` (pseudo), `PreferencesForm`, `Avatar`, calculs de
+  recadrage (`components/profile/crop.ts`, le canvas n'existant pas dans jsdom, l'export est
+  vérifié manuellement), `safeRedirectPath`, `TagBadge` (rendu),
   `ShoppingListItemRow` (toggle, style coché), `RecipeForm` (validation Zod bloquant la
   soumission, soumission réussie avec les bonnes données). Hooks TanStack Query et
   `next/navigation` mockés via `vi.mock` plutôt que de monter un vrai `QueryClientProvider`.
-- Lancer : `pnpm test` (racine) ou `pnpm --filter <app> test`. 88 tests au total.
+- Lancer : `pnpm test` (racine) ou `pnpm --filter <app> test`. 133 tests au total.
 
 ## Décisions d'architecture
 
@@ -237,6 +274,9 @@ Tokens Tailwind dans `apps/web` (couleurs, rayons, ombres), extraits visuellemen
 
 - Modales/bottom sheets : `<dialog>` natif, toujours fermé via `ref.current?.close()` (jamais
   en appelant directement le callback `onClose`) — voir Pièges connus.
+  Centrées par `dialog:modal { margin: auto }` dans `app/globals.css` (`@layer base`) : le
+  preflight Tailwind v4 met `margin: 0` partout et collait toutes les modales en haut à gauche.
+  Ne pas ajouter de `m-*` sur une modale centrée ; le bottom sheet utilise `m-0 bottom-0`.
 - Glisser-déposer du planning : alternative clavier complète via `KeyboardSensor` de dnd-kit
   (Espace pour saisir/déposer, flèches pour déplacer, Échap pour annuler).
 - Lien d'évitement (« Aller au contenu principal ») en tout début de page
