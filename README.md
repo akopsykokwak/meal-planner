@@ -95,5 +95,5 @@ Statistiques, notifications et déploiement sont hors périmètre pour l'instant
 
 ## État du projet
 
-V1 complète, plus les comptes utilisateurs, le profil et PostgreSQL (voir `CLAUDE.md`). 132 tests
+V1 complète, plus les comptes utilisateurs, le profil et PostgreSQL (voir `CLAUDE.md`). 133 tests
 automatisés (logique partagée, API, composants front).

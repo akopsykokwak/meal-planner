@@ -7,9 +7,12 @@ import { RecipeDrawer } from "./RecipeDrawer";
 function DrawerHarness() {
   const [open, setOpen] = useState(false);
   return (
-    <RecipeDrawer open={open} onOpenChange={setOpen}>
-      <button type="button">Recette dans le panneau</button>
-    </RecipeDrawer>
+    <>
+      <button type="button">Case du planning</button>
+      <RecipeDrawer open={open} onOpenChange={setOpen}>
+        <button type="button">Recette dans le panneau</button>
+      </RecipeDrawer>
+    </>
   );
 }
 
@@ -41,6 +44,17 @@ describe("RecipeDrawer", () => {
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(panel).toHaveAttribute("inert");
+  });
+
+  it("se referme au clic en dehors, mais pas au clic dans le panneau", async () => {
+    const { toggle } = renderDrawer();
+    await userEvent.click(toggle);
+
+    await userEvent.click(screen.getByRole("button", { name: "Recette dans le panneau" }));
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    await userEvent.click(screen.getByRole("button", { name: "Case du planning" }));
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 
   it("se referme avec Échap", async () => {

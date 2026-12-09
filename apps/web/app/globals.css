@@ -43,6 +43,18 @@ body {
   color: var(--color-ink);
 }
 
+/*
+ * Le preflight de Tailwind v4 remet `margin: 0` sur tous les éléments, ce qui supprime le
+ * `margin: auto` natif qui centre un <dialog> ouvert avec showModal() : toutes les modales se
+ * retrouvaient en haut à gauche. Rétabli en couche `base` pour que les utilitaires (ex. le
+ * bottom sheet mobile, `m-0 bottom-0`) restent prioritaires.
+ */
+@layer base {
+  dialog:modal {
+    margin: auto;
+  }
+}
+
 :focus-visible {
   outline: 2px solid var(--color-tag-rapide);
   outline-offset: 2px;
