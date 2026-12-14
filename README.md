@@ -89,11 +89,13 @@ pnpm build
   portions. Version mobile dédiée (sélecteur de jours, bottom sheet).
 - **Liste de courses** : ingrédients de la semaine agrégés automatiquement, cases à cocher
   persistées, suit la semaine affichée dans le planning.
+- **Statistiques** : cartes au-dessus du planning — nombre de repas, part végétarienne, fait
+  maison et rapide (selon la couleur des tags), pourcentage de la semaine planifié.
 
-Statistiques, notifications et déploiement sont hors périmètre pour l'instant — voir
+Notifications et déploiement sont hors périmètre pour l'instant — voir
 `CLAUDE.md`.
 
 ## État du projet
 
-V1 complète, plus les comptes utilisateurs, le profil et PostgreSQL (voir `CLAUDE.md`). 133 tests
+V1 complète, plus les comptes utilisateurs, le profil, les statistiques et PostgreSQL (voir `CLAUDE.md`). 141 tests
 automatisés (logique partagée, API, composants front).
