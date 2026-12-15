@@ -8,10 +8,28 @@ type RecipeDrawerProps = {
   children: ReactNode;
 };
 
+const SWALLOW_CLICK_MS = 1000;
+
+/** Annule le `click` qui suit le `pointerdown` de fermeture (abandonné si aucun clic ne suit). */
+function swallowNextClick() {
+  function swallow(event: MouseEvent) {
+    event.preventDefault();
+    event.stopPropagation();
+    stop();
+  }
+  function stop() {
+    document.removeEventListener("click", swallow, true);
+    clearTimeout(timer);
+  }
+  const timer = setTimeout(stop, SWALLOW_CLICK_MS);
+  document.addEventListener("click", swallow, true);
+}
+
 /**
  * Tiroir du planning (bureau), fixé au bord droit de l'écran et superposé à la grille. Fermé
  * par défaut : seul l'onglet « dépasse du bord. Au clic, le panneau coulisse vers la gauche ;
- * au clic sur », sur Échap ou sur un clic en dehors du tiroir, il ressort de l'écran.
+ * au clic sur », sur Échap ou sur un clic/toucher en dehors du tiroir, il ressort de l'écran
+ * (ce premier geste ne fait que fermer, il n'agit pas sur l'élément situé en dessous).
  *
  * Le conteneur est `pointer-events-none` : la zone sous l'onglet reste transparente aux clics
  * et au glisser-déposer vers la grille. Seuls l'onglet et le panneau captent la souris. Fermé,
@@ -26,11 +44,17 @@ export function RecipeDrawer({ open, onOpenChange, children }: RecipeDrawerProps
 
   useEffect(() => {
     if (!open) return;
+    // Phase de capture : le geste qui referme le tiroir est consommé avant d'atteindre la grille
+    // (sinon un toucher pour fermer ouvrirait aussi un repas ou démarrerait un glisser dnd-kit).
     function closeOnOutsidePointer(event: PointerEvent) {
-      if (!drawerRef.current?.contains(event.target as Node)) onOpenChange(false);
+      if (drawerRef.current?.contains(event.target as Node)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      swallowNextClick();
+      onOpenChange(false);
     }
-    document.addEventListener("pointerdown", closeOnOutsidePointer);
-    return () => document.removeEventListener("pointerdown", closeOnOutsidePointer);
+    document.addEventListener("pointerdown", closeOnOutsidePointer, true);
+    return () => document.removeEventListener("pointerdown", closeOnOutsidePointer, true);
   }, [open, onOpenChange]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {

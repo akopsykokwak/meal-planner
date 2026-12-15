@@ -1,14 +1,19 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { RecipeDrawer } from "./RecipeDrawer";
+
+const onSlotClick = vi.fn();
+const onSlotPointerDown = vi.fn();
 
 function DrawerHarness() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button">Case du planning</button>
+      <button type="button" onClick={onSlotClick} onPointerDown={onSlotPointerDown}>
+        Case du planning
+      </button>
       <RecipeDrawer open={open} onOpenChange={setOpen}>
         <button type="button">Recette dans le panneau</button>
       </RecipeDrawer>
@@ -55,6 +60,23 @@ describe("RecipeDrawer", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Case du planning" }));
     expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("le clic qui referme n'agit pas sur l'élément en dessous, le suivant si", async () => {
+    onSlotClick.mockReset();
+    onSlotPointerDown.mockReset();
+    const { toggle } = renderDrawer();
+    const slot = screen.getByRole("button", { name: "Case du planning" });
+    await userEvent.click(toggle);
+
+    await userEvent.click(slot);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(onSlotPointerDown).not.toHaveBeenCalled();
+    expect(onSlotClick).not.toHaveBeenCalled();
+
+    await userEvent.click(slot);
+    expect(onSlotPointerDown).toHaveBeenCalledTimes(1);
+    expect(onSlotClick).toHaveBeenCalledTimes(1);
   });
 
   it("se referme avec Échap", async () => {
