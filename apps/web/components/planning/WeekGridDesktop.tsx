@@ -176,7 +176,7 @@ export function WeekGridDesktop({ weekStart }: { weekStart: string }) {
 
       <DragOverlay>
         {activeDrag ? (
-          <div className="flex items-center gap-1 rounded-card bg-card px-2 py-1 text-sm shadow-card">
+          <div className="flex cursor-grabbing items-center gap-1 rounded-card bg-card px-2 py-1 text-sm shadow-card">
             <span aria-hidden>{activeDrag.emoji}</span>
             {activeDrag.label}
           </div>
