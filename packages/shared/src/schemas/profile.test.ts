@@ -40,6 +40,14 @@ describe('updateProfileSchema', () => {
     );
     expect(issues({ hiddenMealTypes: ['SNACK', 'SNACK'] })).toContain('Type de repas en double');
   });
+
+  it('accepts disabling every notification type, without duplicates', () => {
+    expect(issues({ disabledNotifications: ['TODAY_MEALS', 'EMPTY_SLOTS', 'PLAN_NEXT_WEEK'] })).toEqual([]);
+    expect(issues({ disabledNotifications: ['TODAY_MEALS', 'TODAY_MEALS'] })).toContain(
+      'Type de notification en double',
+    );
+    expect(issues({ disabledNotifications: ['UNKNOWN'] })).not.toEqual([]);
+  });
 });
 
 describe('changePasswordSchema', () => {

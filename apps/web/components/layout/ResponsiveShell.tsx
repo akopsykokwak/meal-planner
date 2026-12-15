@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Sidebar } from "./Sidebar";
 import { MobileHeader } from "./MobileHeader";
 import { BottomNav } from "./BottomNav";
+import { DesktopNotificationBar } from "./DesktopNotificationBar";
 
 export function ResponsiveShell({ children }: { children: ReactNode }) {
   return (
@@ -15,6 +16,7 @@ export function ResponsiveShell({ children }: { children: ReactNode }) {
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <MobileHeader />
+        <DesktopNotificationBar />
         <main id="main-content" className="flex-1 pb-16 lg:pb-0">
           {children}
         </main>

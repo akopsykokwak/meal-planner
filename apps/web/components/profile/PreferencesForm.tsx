@@ -11,11 +11,14 @@ import {
   HOUSEHOLD_TYPE_LABELS,
   MEAL_TYPES,
   MEAL_TYPE_LABELS,
+  NOTIFICATION_TYPES,
+  NOTIFICATION_TYPE_LABELS,
   updateProfileSchema,
   WEEK_STARTS,
   WEEK_START_LABELS,
   type HouseholdType,
   type MealType,
+  type NotificationType,
   type UpdateProfileInput,
 } from "shared";
 import { useUpdateProfile } from "@/hooks/useProfile";
@@ -35,6 +38,7 @@ function toValues(user: CurrentUser): UpdateProfileInput {
     householdSize: user.householdSize,
     weekStartsOn: user.weekStartsOn,
     hiddenMealTypes: user.hiddenMealTypes,
+    disabledNotifications: user.disabledNotifications,
   };
 }
 
@@ -49,6 +53,8 @@ export function PreferencesForm({ user }: { user: CurrentUser }) {
   const { errors, isSubmitting, isDirty } = form.formState;
   const householdType = useWatch({ control: form.control, name: "householdType" });
   const hiddenMealTypes = useWatch({ control: form.control, name: "hiddenMealTypes" }) ?? [];
+  const disabledNotifications =
+    useWatch({ control: form.control, name: "disabledNotifications" }) ?? [];
 
   function selectHousehold(type: HouseholdType) {
     form.setValue("householdType", type, { shouldDirty: true });
@@ -62,6 +68,13 @@ export function PreferencesForm({ user }: { user: CurrentUser }) {
       ? hiddenMealTypes.filter((type) => type !== mealType)
       : [...hiddenMealTypes, mealType];
     form.setValue("hiddenMealTypes", next, { shouldDirty: true, shouldValidate: true });
+  }
+
+  function toggleNotification(type: NotificationType, enabled: boolean) {
+    const next = enabled
+      ? disabledNotifications.filter((disabled) => disabled !== type)
+      : [...disabledNotifications, type];
+    form.setValue("disabledNotifications", next, { shouldDirty: true, shouldValidate: true });
   }
 
   async function onSubmit(values: UpdateProfileInput) {
@@ -158,6 +171,23 @@ export function PreferencesForm({ user }: { user: CurrentUser }) {
         {errors.hiddenMealTypes && (
           <span className="text-xs text-tag-festif">{errors.hiddenMealTypes.message}</span>
         )}
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-sm font-semibold text-ink">Notifications</legend>
+        <p className="text-xs text-muted">Rappels affichés dans la cloche, en haut de l’écran.</p>
+        <div className="flex flex-col gap-2">
+          {NOTIFICATION_TYPES.map((type) => (
+            <label key={type} className="flex items-center gap-2 text-sm text-ink">
+              <input
+                type="checkbox"
+                checked={!disabledNotifications.includes(type)}
+                onChange={(event) => toggleNotification(type, event.target.checked)}
+              />
+              {NOTIFICATION_TYPE_LABELS[type]}
+            </label>
+          ))}
+        </div>
       </fieldset>
 
       <button type="submit" disabled={isSubmitting || !isDirty} className={PRIMARY_BUTTON_CLASSES}>

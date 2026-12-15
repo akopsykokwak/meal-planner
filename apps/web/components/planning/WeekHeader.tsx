@@ -1,4 +1,5 @@
 import { formatWeekRangeFr } from "shared";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 
 type WeekHeaderProps = {
   weekStart: string;
@@ -30,6 +31,9 @@ export function WeekHeader({ weekStart, onPrevWeek, onNextWeek }: WeekHeaderProp
         >
           ›
         </button>
+        <div className="ml-4 hidden border-l border-border-subtle pl-6 lg:block">
+          <NotificationBell />
+        </div>
       </div>
     </div>
   );

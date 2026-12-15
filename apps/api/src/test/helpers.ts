@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma.js';
 import { SESSION_COOKIE } from '../lib/session.js';
 
 export async function resetDb() {
+  await prisma.notificationRead.deleteMany();
   await prisma.shoppingListItemCheck.deleteMany();
   await prisma.plannedMeal.deleteMany();
   await prisma.recipeTag.deleteMany();

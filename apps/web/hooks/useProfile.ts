@@ -10,8 +10,15 @@ import type {
 import * as api from "@/lib/api-client";
 import type { CurrentUser } from "@/lib/types";
 import { CURRENT_USER_KEY } from "./useAuth";
+import { NOTIFICATIONS_KEY } from "./useNotifications";
 
-const PREFERENCE_KEYS = ["householdType", "householdSize", "weekStartsOn", "hiddenMealTypes"] as const;
+const PREFERENCE_KEYS = [
+  "householdType",
+  "householdSize",
+  "weekStartsOn",
+  "hiddenMealTypes",
+  "disabledNotifications",
+] as const;
 
 function useSetCurrentUser() {
   const queryClient = useQueryClient();
@@ -28,6 +35,7 @@ export function useUpdateProfile() {
       if (PREFERENCE_KEYS.some((key) => key in input)) {
         queryClient.invalidateQueries({ queryKey: ["planning"] });
         queryClient.invalidateQueries({ queryKey: ["shopping-list"] });
+        queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
       }
     },
   });

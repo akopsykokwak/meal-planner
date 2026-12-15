@@ -19,6 +19,7 @@ const user: CurrentUser = {
   householdSize: 2,
   weekStartsOn: "MONDAY",
   hiddenMealTypes: [],
+  disabledNotifications: [],
 };
 
 describe("PreferencesForm", () => {
@@ -39,6 +40,7 @@ describe("PreferencesForm", () => {
     await userEvent.click(screen.getByLabelText(/Solo/));
     await userEvent.click(screen.getByLabelText("Dimanche"));
     await userEvent.click(screen.getByLabelText("Collation"));
+    await userEvent.click(screen.getByLabelText("Rappel pour préparer la semaine suivante"));
     await userEvent.click(screen.getByRole("button", { name: "Enregistrer les préférences" }));
 
     expect(mutateAsync).toHaveBeenCalledWith({
@@ -46,6 +48,7 @@ describe("PreferencesForm", () => {
       householdSize: 1,
       weekStartsOn: "SUNDAY",
       hiddenMealTypes: ["SNACK"],
+      disabledNotifications: ["PLAN_NEXT_WEEK"],
     });
   });
 

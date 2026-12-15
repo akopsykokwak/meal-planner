@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { CreatePlannedMealInput, UpdatePlannedMealInput } from "shared";
 import * as api from "@/lib/api-client";
+import { NOTIFICATIONS_KEY } from "./useNotifications";
 
 export function usePlanning(weekStart: string) {
   return useQuery({
@@ -17,6 +18,7 @@ export function useCreatePlannedMeal() {
     mutationFn: (input: CreatePlannedMealInput) => api.createPlannedMeal(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["planning"] });
+      queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
     },
   });
 }
@@ -28,6 +30,7 @@ export function useUpdatePlannedMeal() {
       api.updatePlannedMeal(id, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["planning"] });
+      queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
     },
   });
 }
@@ -38,6 +41,7 @@ export function useDeletePlannedMeal() {
     mutationFn: (id: string) => api.deletePlannedMeal(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["planning"] });
+      queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
     },
   });
 }

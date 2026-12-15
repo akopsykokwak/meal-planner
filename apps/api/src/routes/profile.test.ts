@@ -68,6 +68,7 @@ describe('profile routes', () => {
       householdSize: 2,
       weekStartsOn: 'MONDAY',
       hiddenMealTypes: [],
+      disabledNotifications: [],
     });
   });
 

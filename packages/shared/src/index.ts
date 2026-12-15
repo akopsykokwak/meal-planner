@@ -9,3 +9,4 @@ export * from './date/week.js';
 export * from './shopping-list/aggregate.js';
 export * from './planning/multiplier.js';
 export * from './planning/week-stats.js';
+export * from './notifications/notifications.js';

@@ -91,11 +91,14 @@ pnpm build
   persistées, suit la semaine affichée dans le planning.
 - **Statistiques** : cartes au-dessus du planning — nombre de repas, part végétarienne, fait
   maison et rapide (selon la couleur des tags), pourcentage de la semaine planifié.
+- **Notifications** : cloche avec pastille des non lues — repas du jour, repas restant à
+  planifier cette semaine, rappel pour préparer la semaine suivante. Désactivables par type
+  dans le profil.
 
-Notifications et déploiement sont hors périmètre pour l'instant — voir
+Le déploiement est hors périmètre pour l'instant — voir
 `CLAUDE.md`.
 
 ## État du projet
 
-V1 complète, plus les comptes utilisateurs, le profil, les statistiques et PostgreSQL (voir `CLAUDE.md`). 145 tests
+V1 complète, plus les comptes utilisateurs, le profil, les statistiques, les notifications et PostgreSQL (voir `CLAUDE.md`). 165 tests
 automatisés (logique partagée, API, composants front).

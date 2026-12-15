@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { UserBadge } from "@/components/profile/UserBadge";
 
 export function MobileHeader() {
@@ -14,6 +15,7 @@ export function MobileHeader() {
         </div>
       </div>
       <div className="flex items-center gap-2">
+        <NotificationBell />
         <Link
           href="/courses"
           aria-label="Liste de courses"
