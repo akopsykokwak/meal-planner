@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { AvatarEditor } from "@/components/profile/AvatarEditor";
 import { ChangeEmailForm } from "@/components/profile/ChangeEmailForm";
@@ -8,19 +7,8 @@ import { ChangePasswordForm } from "@/components/profile/ChangePasswordForm";
 import { DeleteAccountSection } from "@/components/profile/DeleteAccountSection";
 import { IdentityForm } from "@/components/profile/IdentityForm";
 import { PreferencesForm } from "@/components/profile/PreferencesForm";
+import { SectionCard } from "@/components/ui/SectionCard";
 import { useCurrentUser } from "@/hooks/useAuth";
-
-function Section({ title, children, danger }: { title: string; children: ReactNode; danger?: boolean }) {
-  return (
-    <section
-      aria-label={title}
-      className={`flex flex-col gap-4 rounded-card bg-card p-5 shadow-card ${danger ? "border border-tag-festif/40" : ""}`}
-    >
-      <h2 className={`text-base font-semibold ${danger ? "text-tag-festif" : "text-ink"}`}>{title}</h2>
-      {children}
-    </section>
-  );
-}
 
 export default function ProfilePage() {
   const { data: user, isLoading, isError } = useCurrentUser();
@@ -39,21 +27,21 @@ export default function ProfilePage() {
 
       {user && (
         <>
-          <Section title="Identité">
+          <SectionCard title="Identité">
             <AvatarEditor user={user} />
             <IdentityForm user={user} />
-          </Section>
-          <Section title="Foyer et préférences">
+          </SectionCard>
+          <SectionCard title="Foyer et préférences">
             <PreferencesForm user={user} />
-          </Section>
-          <Section title="Compte">
+          </SectionCard>
+          <SectionCard title="Compte">
             <ChangeEmailForm user={user} />
             <hr className="border-border-subtle" />
             <ChangePasswordForm />
-          </Section>
-          <Section title="Zone de danger" danger>
+          </SectionCard>
+          <SectionCard title="Zone de danger" danger>
             <DeleteAccountSection />
-          </Section>
+          </SectionCard>
         </>
       )}
     </div>
