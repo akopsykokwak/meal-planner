@@ -41,6 +41,7 @@ export async function profileRoutes(app: FastifyInstance) {
       householdSize: data.householdSize,
       weekStartsOn: data.weekStartsOn,
       hiddenMealTypes: data.hiddenMealTypes,
+      disabledNotifications: data.disabledNotifications,
     };
     if (data.avatarEmoji !== undefined) {
       update.avatarEmoji = data.avatarEmoji;

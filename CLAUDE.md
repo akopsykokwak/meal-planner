@@ -22,8 +22,11 @@ changement d'email / de mot de passe, suppression du compte.
 **Étape 14 (branche `step/09-stats`)** : cartes de statistiques de la semaine au-dessus du
 planning (repas, végét., maison, rapides, % planifié).
 
+**Étape 15 (branche `step/10-notifications`)** : cloche de notifications (repas du jour, repas
+restant à planifier cette semaine, rappel pour préparer la semaine suivante), désactivables
+par type dans le profil.
+
 **Hors périmètre v1 (prévu plus tard, ne pas implémenter sans demander)** :
-- Cloche de notifications
 - Déploiement
 
 Maquette de référence : [`docs/Miam_Planner.pdf`](docs/Miam_Planner.pdf) (bureau 1280px, mobile 390px).
@@ -127,6 +130,23 @@ Règles métier clés :
   rapportés au nombre de repas. % planifié = cases jour × type remplies (une case à plusieurs
   recettes compte une fois) / 7 × types de repas affichés. Composant `WeekStatsCards.tsx`
   (grille de 5 sur ordinateur, défilement horizontal sur mobile).
+- **Notifications** : **calculées à la volée**, jamais stockées — fonction pure
+  `computeNotifications` (`packages/shared/src/notifications/notifications.ts`), appelée par
+  `GET /api/notifications?today=` sur les repas de la semaine en cours et de la suivante
+  (`notificationDateRange`), hors types masqués. `today` vient du **navigateur** (jour civil de
+  l'utilisateur, pas celui du serveur). Trois types : `TODAY_MEALS` (repas du jour),
+  `EMPTY_SLOTS` (cases vides d'aujourd'hui à la fin de la semaine), `PLAN_NEXT_WEEK` (à partir
+  du 4e jour de la semaine, si la suivante est remplie à moins de 50 %). Seul l'état lu est en
+  base (`NotificationRead`, `@@unique([userId, key])`) ; la clé inclut le jour
+  (`TODAY_MEALS:2026-12-17`, `EMPTY_SLOTS:…`) ou la semaine visée (`PLAN_NEXT_WEEK:<lundi>`), pour
+  qu'un rappel toujours valable réapparaisse le lendemain. Lectures de plus de 60 jours purgées
+  à chaque `GET`. `User.disabledNotifications` (comme `hiddenMealTypes`) désactive des types.
+  Front : `NotificationBell.tsx` — sur ordinateur dans `WeekHeader` après les flèches de
+  semaine (planning, courses), ailleurs dans
+  `DesktopNotificationBar` en haut à droite ; dans l'en-tête mobile —
+  ouvrir le panneau marque les non lues comme lues (mise à jour optimiste), elles restent
+  marquées « Nouveau » tant que le panneau est ouvert. Les mutations du planning et des
+  préférences invalident la requête `["notifications"]`.
 - **Multiplicateur de portions** : `PlannedMeal.multiplier` (défaut 1) multiplie les quantités
   d'ingrédients de la recette dans la liste de courses.
 - **Agrégation liste de courses** : fonction pure `aggregateShoppingList`
@@ -173,6 +193,8 @@ Toutes les autres routes sont enregistrées dans un scope protégé (`app.ts`, h
   **400 `INVALID_PASSWORD`** et non 401 (un 401 déclencherait la redirection vers `/connexion`
   du front). Fichiers : `src/lib/uploads.ts` (`saveUploadedImage`, `deleteUploadedFile`
   limité au dossier `uploads/`).
+- `GET /api/notifications?today=YYYY-MM-DD` (notifications calculées + `read`),
+  `POST /api/notifications/read` (`{ keys }`, idempotent, 204)
 
 Réponses JSON, erreurs au format `{ error: { code, message } }`, validation Zod (400),
 401 si non connecté, 404 si introuvable ou appartenant à un autre utilisateur, 409 si conflit (ex. tag en double). Schémas Zod dans
@@ -197,7 +219,7 @@ Réponses JSON, erreurs au format `{ error: { code, message } }`, validation Zod
   la grille (`RecipeDrawer.tsx`, fermé par défaut : seul l'onglet « dépasse ; », Échap ou un clic/toucher en
   dehors le referme — ce premier geste est consommé en phase de capture et n'agit pas sur la grille, et `WeekGridDesktop` le ferme au début du glisser d'une recette pour libérer la fin de
   semaine ; conteneur `pointer-events-none` pour que la zone sous l'onglet laisse passer clics
-  et dépôts vers la grille ; contenu `inert` une fois fermé), rendu **à l'intérieur** du `DndContext` de
+  et dépôts vers la grille ; contenu `inert` une fois fermé ; la page planning a `lg:pr-20` pour que l'onglet ne touche pas la grille), rendu **à l'intérieur** du `DndContext` de
   `WeekGridDesktop` : un `useDraggable` hors du contexte ne reçoit aucun écouteur et ne peut
   pas être glissé, sans erreur visible (bug présent jusqu'à l'étape 13).
   Semaine affichée pilotée par le paramètre d'URL `?semaine=YYYY-MM-DD`
@@ -246,10 +268,11 @@ Tokens Tailwind dans `apps/web` (couleurs, rayons, ombres), extraits visuellemen
   et agrégation de la liste de courses (`src/shopping-list/aggregate.test.ts`, 8 tests :
   fusion par nom/unité normalisés, unités différentes non fusionnées, multiplicateur,
   arrondi, tri alphabétique français), schémas d'auth et de profil, `suggestMultiplier`,
-  semaine au dimanche, `weekdayLabelFr` et `computeWeekStats`. 46 tests au total.
+  semaine au dimanche, `weekdayLabelFr`, `computeWeekStats` et `computeNotifications`. 55 tests
+  au total.
 - `apps/api` : routes testées via `fastify.inject()` (succès, 400, 404, 409) — voir
-  `src/routes/*.test.ts` (63 tests : auth, profil, isolation entre utilisateurs, recettes,
-  tags, planning, liste de courses). Base PostgreSQL dédiée `miam_test` (surchargeable via
+  `src/routes/*.test.ts` (70 tests : auth, profil, isolation entre utilisateurs, recettes,
+  tags, planning, liste de courses, notifications). Base PostgreSQL dédiée `miam_test` (surchargeable via
   `TEST_DATABASE_URL`, Postgres doit tourner : `docker compose up -d`), migrée via
   `vitest.global-setup.ts` (`prisma migrate deploy`), remise à zéro avant chaque test
   (`src/test/helpers.ts`). `createAuthenticatedUser(app)` inscrit un utilisateur et renvoie un
@@ -258,14 +281,14 @@ Tokens Tailwind dans `apps/web` (couleurs, rayons, ombres), extraits visuellemen
   corps multipart construit à la main (`multipartFile`, `TINY_PNG` dans `src/test/helpers.ts`) ;
   les fichiers créés sont supprimés après chaque test.
 - `apps/web` : React Testing Library + Vitest (`vitest.config.ts`, environnement `jsdom`,
-  cleanup auto après chaque test dans `vitest.setup.ts`). 36 tests : `isNavItemActive` (onglet actif sur les sous-pages), `WeekStatsCards`, `RecipeDrawer` (ouverture/fermeture, Échap, clic extérieur, `inert`), `LoginForm` (validation,
+  cleanup auto après chaque test dans `vitest.setup.ts`). 40 tests : `NotificationBell`, `isNavItemActive` (onglet actif sur les sous-pages), `WeekStatsCards`, `RecipeDrawer` (ouverture/fermeture, Échap, clic extérieur, `inert`), `LoginForm` (validation,
   redirection, erreur API), `RegisterForm` (pseudo), `PreferencesForm`, `Avatar`, calculs de
   recadrage (`components/profile/crop.ts`, le canvas n'existant pas dans jsdom, l'export est
   vérifié manuellement), `safeRedirectPath`, `TagBadge` (rendu),
   `ShoppingListItemRow` (toggle, style coché), `RecipeForm` (validation Zod bloquant la
   soumission, soumission réussie avec les bonnes données). Hooks TanStack Query et
   `next/navigation` mockés via `vi.mock` plutôt que de monter un vrai `QueryClientProvider`.
-- Lancer : `pnpm test` (racine) ou `pnpm --filter <app> test`. 145 tests au total.
+- Lancer : `pnpm test` (racine) ou `pnpm --filter <app> test`. 165 tests au total.
 
 ## Décisions d'architecture
 

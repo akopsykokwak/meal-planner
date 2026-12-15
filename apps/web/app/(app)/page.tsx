@@ -12,7 +12,8 @@ function PlanningContent() {
   const { weekStart, setWeekStart } = useSelectedWeek();
 
   return (
-    <div className="flex flex-col gap-4 p-4 lg:p-8">
+    // `lg:pr-20` : espace entre le contenu et l'onglet du tiroir « Mes recettes » (fixé au bord droit).
+    <div className="flex flex-col gap-4 p-4 lg:p-8 lg:pr-20">
       <WeekHeader
         weekStart={weekStart}
         onPrevWeek={() => setWeekStart(addWeeks(weekStart, -1))}

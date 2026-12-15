@@ -14,7 +14,7 @@ import type {
   UpdateShoppingListItemInput,
   UpdateTagInput,
 } from "shared";
-import type { CurrentUser, PlannedMeal, Recipe, ShoppingListItem, Tag } from "./types";
+import type { CurrentUser, PlannedMeal, Recipe, ShoppingListItem, Tag, UserNotification } from "./types";
 
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
@@ -232,5 +232,16 @@ export function deleteAccount(input: DeleteAccountInput): Promise<void> {
   return apiFetch<void>("/api/profile", {
     method: "DELETE",
     body: JSON.stringify(input),
+  });
+}
+
+export function listNotifications(today: string): Promise<UserNotification[]> {
+  return apiFetch<UserNotification[]>(`/api/notifications?today=${today}`);
+}
+
+export function markNotificationsRead(keys: string[]): Promise<void> {
+  return apiFetch<void>("/api/notifications/read", {
+    method: "POST",
+    body: JSON.stringify({ keys }),
   });
 }

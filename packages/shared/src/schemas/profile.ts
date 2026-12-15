@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MEAL_TYPES, mealTypeSchema } from './meal-type.js';
+import { disabledNotificationsSchema } from '../notifications/notifications.js';
 import {
   currentPasswordSchema,
   displayNameSchema,
@@ -62,6 +63,7 @@ export const updateProfileSchema = z
     householdSize: z.number().int().min(1).max(FAMILY_SIZE_MAX).optional(),
     weekStartsOn: weekStartSchema.optional(),
     hiddenMealTypes: hiddenMealTypesSchema.optional(),
+    disabledNotifications: disabledNotificationsSchema.optional(),
   })
   .superRefine((data, ctx) => {
     if (Object.keys(data).length === 0) {

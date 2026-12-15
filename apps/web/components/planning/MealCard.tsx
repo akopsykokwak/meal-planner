@@ -18,7 +18,7 @@ export function MealCard({ meal, onClick }: { meal: PlannedMeal; onClick: () => 
       {...listeners}
       {...attributes}
       aria-label={`${meal.recipe.name}${meal.multiplier > 1 ? `, ${meal.multiplier} portions` : ""}. Ouvrir les détails.`}
-      className={`flex touch-none flex-col gap-1 rounded-card bg-card p-2 text-left text-xs shadow-card ${
+      className={`flex cursor-grab touch-none flex-col gap-1 rounded-card bg-card p-2 text-left text-xs shadow-card active:cursor-grabbing ${
         isDragging ? "opacity-40" : ""
       }`}
     >

@@ -25,9 +25,15 @@ enum WeekStart {
   SUNDAY
 }
 
+enum NotificationType {
+  TODAY_MEALS
+  EMPTY_SLOTS
+  PLAN_NEXT_WEEK
+}
+
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
+  id           String @id @default(cuid())
+  email        String @unique
   passwordHash String
   displayName  String
 
@@ -41,14 +47,17 @@ model User {
   weekStartsOn    WeekStart     @default(MONDAY)
   hiddenMealTypes MealType[]    @default([])
 
+  disabledNotifications NotificationType[] @default([])
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  sessions      Session[]
-  recipes       Recipe[]
-  tags          Tag[]
-  plannedMeals  PlannedMeal[]
-  shoppingItems ShoppingListItemCheck[]
+  sessions          Session[]
+  recipes           Recipe[]
+  tags              Tag[]
+  plannedMeals      PlannedMeal[]
+  shoppingItems     ShoppingListItemCheck[]
+  notificationReads NotificationRead[]
 }
 
 // `id` est le hash SHA-256 du jeton de session : le jeton brut n'existe que dans le cookie,
@@ -154,4 +163,16 @@ model ShoppingListItemCheck {
   updatedAt      DateTime @updatedAt
 
   @@unique([userId, weekStart, ingredientName, unit])
+}
+
+// Les notifications sont calculées à la volée (packages/shared `computeNotifications`) ; seul
+// l'état « lu » est stocké, par clé stable (ex. `TODAY_MEALS:2026-12-14`).
+model NotificationRead {
+  id     String   @id @default(cuid())
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key    String
+  readAt DateTime @default(now())
+
+  @@unique([userId, key])
 }

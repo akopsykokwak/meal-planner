@@ -14,5 +14,6 @@ export function serializeUser(user: User) {
     householdSize: user.householdSize,
     weekStartsOn: user.weekStartsOn,
     hiddenMealTypes: user.hiddenMealTypes,
+    disabledNotifications: user.disabledNotifications,
   };
 }

@@ -16,7 +16,7 @@ export function DraggableRecipe({ recipe }: { recipe: Recipe }) {
       {...listeners}
       {...attributes}
       aria-label={`${recipe.name}. Glisser vers une case du planning ou appuyer sur Espace pour la saisir.`}
-      className={`flex touch-none items-center gap-2 rounded-card bg-card p-2 text-sm shadow-card ${
+      className={`flex cursor-grab touch-none items-center gap-2 rounded-card bg-card p-2 text-sm shadow-card active:cursor-grabbing ${
         isDragging ? "opacity-40" : ""
       }`}
     >

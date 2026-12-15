@@ -1,4 +1,12 @@
-import type { AvatarColorKey, HouseholdType, MealType, TagColorKey, WeekStartDay } from "shared";
+import type {
+  AppNotification,
+  AvatarColorKey,
+  HouseholdType,
+  MealType,
+  NotificationType,
+  TagColorKey,
+  WeekStartDay,
+} from "shared";
 
 export type Tag = {
   id: string;
@@ -73,4 +81,7 @@ export type CurrentUser = {
   householdSize: number;
   weekStartsOn: WeekStartDay;
   hiddenMealTypes: MealType[];
+  disabledNotifications: NotificationType[];
 };
+
+export type UserNotification = AppNotification & { read: boolean };
