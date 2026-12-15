@@ -19,8 +19,10 @@ base (cookie httpOnly), toutes les données cloisonnées par utilisateur, passag
 emoji sur couleur), foyer Solo/Duo/Famille, premier jour de semaine, types de repas affichés,
 changement d'email / de mot de passe, suppression du compte.
 
+**Étape 14 (branche `step/09-stats`)** : cartes de statistiques de la semaine au-dessus du
+planning (repas, végét., maison, rapides, % planifié).
+
 **Hors périmètre v1 (prévu plus tard, ne pas implémenter sans demander)** :
-- Cartes de statistiques de la semaine (repas, végét., maison, rapides, % planifié)
 - Cloche de notifications
 - Déploiement
 
@@ -116,6 +118,15 @@ Règles métier clés :
   fuseau horaire sur un planning "jour civil".
 - **Plusieurs repas par case** : pas de contrainte d'unicité sur `(date, mealType)` dans
   `PlannedMeal` — une case peut empiler plusieurs recettes.
+- **Statistiques de la semaine** : fonction pure `computeWeekStats`
+  (`packages/shared/src/planning/week-stats.ts`), calculée côté front sur les données de
+  `GET /api/planning` (même requête TanStack Query que la grille, donc à jour à chaque ajout ou
+  déplacement — pas de route dédiée). Chaque recette planifiée compte pour 1 (sans le
+  multiplicateur). Végét./Maison/Rapides reconnus à la **couleur du tag** (`colorKey`
+  `vegetarien`/`maison`/`rapide`), pas à son nom que l'utilisateur peut changer ; pourcentages
+  rapportés au nombre de repas. % planifié = cases jour × type remplies (une case à plusieurs
+  recettes compte une fois) / 7 × types de repas affichés. Composant `WeekStatsCards.tsx`
+  (grille de 5 sur ordinateur, défilement horizontal sur mobile).
 - **Multiplicateur de portions** : `PlannedMeal.multiplier` (défaut 1) multiplie les quantités
   d'ingrédients de la recette dans la liste de courses.
 - **Agrégation liste de courses** : fonction pure `aggregateShoppingList`
@@ -235,7 +246,7 @@ Tokens Tailwind dans `apps/web` (couleurs, rayons, ombres), extraits visuellemen
   et agrégation de la liste de courses (`src/shopping-list/aggregate.test.ts`, 8 tests :
   fusion par nom/unité normalisés, unités différentes non fusionnées, multiplicateur,
   arrondi, tri alphabétique français), schémas d'auth et de profil, `suggestMultiplier`,
-  semaine au dimanche et `weekdayLabelFr`. 41 tests au total.
+  semaine au dimanche, `weekdayLabelFr` et `computeWeekStats`. 46 tests au total.
 - `apps/api` : routes testées via `fastify.inject()` (succès, 400, 404, 409) — voir
   `src/routes/*.test.ts` (63 tests : auth, profil, isolation entre utilisateurs, recettes,
   tags, planning, liste de courses). Base PostgreSQL dédiée `miam_test` (surchargeable via
@@ -247,14 +258,14 @@ Tokens Tailwind dans `apps/web` (couleurs, rayons, ombres), extraits visuellemen
   corps multipart construit à la main (`multipartFile`, `TINY_PNG` dans `src/test/helpers.ts`) ;
   les fichiers créés sont supprimés après chaque test.
 - `apps/web` : React Testing Library + Vitest (`vitest.config.ts`, environnement `jsdom`,
-  cleanup auto après chaque test dans `vitest.setup.ts`). 29 tests : `RecipeDrawer` (ouverture/fermeture, Échap, clic extérieur, `inert`), `LoginForm` (validation,
+  cleanup auto après chaque test dans `vitest.setup.ts`). 32 tests : `WeekStatsCards`, `RecipeDrawer` (ouverture/fermeture, Échap, clic extérieur, `inert`), `LoginForm` (validation,
   redirection, erreur API), `RegisterForm` (pseudo), `PreferencesForm`, `Avatar`, calculs de
   recadrage (`components/profile/crop.ts`, le canvas n'existant pas dans jsdom, l'export est
   vérifié manuellement), `safeRedirectPath`, `TagBadge` (rendu),
   `ShoppingListItemRow` (toggle, style coché), `RecipeForm` (validation Zod bloquant la
   soumission, soumission réussie avec les bonnes données). Hooks TanStack Query et
   `next/navigation` mockés via `vi.mock` plutôt que de monter un vrai `QueryClientProvider`.
-- Lancer : `pnpm test` (racine) ou `pnpm --filter <app> test`. 133 tests au total.
+- Lancer : `pnpm test` (racine) ou `pnpm --filter <app> test`. 141 tests au total.
 
 ## Décisions d'architecture
 
