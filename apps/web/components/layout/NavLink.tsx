@@ -9,15 +9,23 @@ type NavLinkProps = {
   variant: "sidebar" | "bottom";
 };
 
+/** Onglet actif sur sa page et ses sous-pages (ex. `/recettes/nouvelle` pour « Recettes »). */
+export function isNavItemActive(href: NavItem["href"], pathname: string): boolean {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function NavLink({ item, variant }: NavLinkProps) {
   const pathname = usePathname();
-  const isActive = pathname === item.href;
+  const isActive = isNavItemActive(item.href, pathname);
+  // "page" seulement sur la page exacte de l'onglet ; "true" sur une sous-page de sa section.
+  const ariaCurrent = pathname === item.href ? "page" : isActive ? "true" : undefined;
 
   if (variant === "bottom") {
     return (
       <Link
         href={item.href}
-        aria-current={isActive ? "page" : undefined}
+        aria-current={ariaCurrent}
         className={`flex flex-col items-center gap-0.5 py-2 text-xs ${
           isActive ? "font-semibold text-ink" : "text-muted"
         }`}
@@ -33,7 +41,7 @@ export function NavLink({ item, variant }: NavLinkProps) {
   return (
     <Link
       href={item.href}
-      aria-current={isActive ? "page" : undefined}
+      aria-current={ariaCurrent}
       className={`flex items-center gap-2 rounded-card px-3 py-2 text-sm transition-colors ${
         isActive ? "bg-white font-semibold text-ink shadow-card" : "text-ink/80 hover:bg-white/60"
       }`}
