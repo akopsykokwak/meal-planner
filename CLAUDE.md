@@ -92,7 +92,8 @@ dev, `API_PROXY_TARGET` en production).
 Détail et procédure : [`docs/deploiement.md`](docs/deploiement.md).
 
 - **Un seul domaine vu par le navigateur** : `next.config.ts` relaie `/api/*` et `/uploads/*`
-  vers `API_PROXY_TARGET` (URL Railway) ; en production `API_BASE_URL` vaut `""` (URL
+  vers `API_PROXY_TARGET` (URL Railway, normalisée par `lib/api-proxy-target.ts` : `https://`
+  ajouté si absent — Railway affiche son domaine sans schéma, ce qui cassait le build) ; en production `API_BASE_URL` vaut `""` (URL
   relative) si `NEXT_PUBLIC_API_URL` n'est pas défini. Le cookie de session appartient donc
   au domaine du site. `lib/api-server.ts` (Server Components) appelle directement
   `API_PROXY_TARGET`, une URL relative étant impossible côté serveur. `proxy.ts` exclut
@@ -310,14 +311,14 @@ Tokens Tailwind dans `apps/web` (couleurs, rayons, ombres), extraits visuellemen
   corps multipart construit à la main (`multipartFile`, `TINY_PNG` dans `src/test/helpers.ts`) ;
   les fichiers créés sont supprimés après chaque test.
 - `apps/web` : React Testing Library + Vitest (`vitest.config.ts`, environnement `jsdom`,
-  cleanup auto après chaque test dans `vitest.setup.ts`). 40 tests : `NotificationBell`, `isNavItemActive` (onglet actif sur les sous-pages), `WeekStatsCards`, `RecipeDrawer` (ouverture/fermeture, Échap, clic extérieur, `inert`), `LoginForm` (validation,
+  cleanup auto après chaque test dans `vitest.setup.ts`). 43 tests : `normalizeApiProxyTarget`, `NotificationBell`, `isNavItemActive` (onglet actif sur les sous-pages), `WeekStatsCards`, `RecipeDrawer` (ouverture/fermeture, Échap, clic extérieur, `inert`), `LoginForm` (validation,
   redirection, erreur API), `RegisterForm` (pseudo), `PreferencesForm`, `Avatar`, calculs de
   recadrage (`components/profile/crop.ts`, le canvas n'existant pas dans jsdom, l'export est
   vérifié manuellement), `safeRedirectPath`, `TagBadge` (rendu),
   `ShoppingListItemRow` (toggle, style coché), `RecipeForm` (validation Zod bloquant la
   soumission, soumission réussie avec les bonnes données). Hooks TanStack Query et
   `next/navigation` mockés via `vi.mock` plutôt que de monter un vrai `QueryClientProvider`.
-- Lancer : `pnpm test` (racine) ou `pnpm --filter <app> test`. 165 tests au total.
+- Lancer : `pnpm test` (racine) ou `pnpm --filter <app> test`. 168 tests au total.
 
 ## Décisions d'architecture
 
