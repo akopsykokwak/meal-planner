@@ -3,10 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "files": [
+    "dist",
+    "prisma"
+  ],
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
+    "start:prod": "prisma migrate deploy && node dist/server.js",
     "lint": "eslint .",
     "test": "vitest run --passWithNoTests",
     "prisma:generate": "prisma generate",
@@ -25,6 +30,7 @@
     "@fastify/static": "^10.1.12",
     "@prisma/client": "^6.2.1",
     "fastify": "^5.2.1",
+    "prisma": "^6.2.1",
     "shared": "workspace:*",
     "zod": "^4.6.7"
   },
@@ -32,7 +38,6 @@
     "@eslint/js": "^9.39.5",
     "@types/node": "^20.19.43",
     "eslint": "^9.39.5",
-    "prisma": "^6.2.1",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3",
     "typescript-eslint": "^8.75.0",

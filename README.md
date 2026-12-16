@@ -95,8 +95,8 @@ pnpm build
   planifier cette semaine, rappel pour préparer la semaine suivante. Désactivables par type
   dans le profil.
 
-Le déploiement est hors périmètre pour l'instant — voir
-`CLAUDE.md`.
+Mise en production : site sur Vercel, API et PostgreSQL sur Railway — voir
+[`docs/deploiement.md`](docs/deploiement.md).
 
 ## État du projet
 

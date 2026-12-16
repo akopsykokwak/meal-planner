@@ -7,7 +7,10 @@ import type { MultipartFile } from '@fastify/multipart';
 import { HttpError } from './errors.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const UPLOADS_DIR = path.join(__dirname, '..', '..', 'uploads');
+// En production, `UPLOADS_DIR` pointe vers un volume persistant (ex. `/data/uploads` sur Railway).
+export const UPLOADS_DIR = process.env.UPLOADS_DIR
+  ? path.resolve(process.env.UPLOADS_DIR)
+  : path.join(__dirname, '..', '..', 'uploads');
 const PUBLIC_PREFIX = '/uploads/';
 
 const ALLOWED_MIME_TYPES: Record<string, string> = {

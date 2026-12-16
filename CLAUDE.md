@@ -26,8 +26,10 @@ planning (repas, végét., maison, rapides, % planifié).
 restant à planifier cette semaine, rappel pour préparer la semaine suivante), désactivables
 par type dans le profil.
 
-**Hors périmètre v1 (prévu plus tard, ne pas implémenter sans demander)** :
-- Déploiement
+**Étape 16 (branche `step/11-deploiement`)** : déploiement — site sur **Vercel**, API +
+PostgreSQL sur **Railway** (Dockerfile, volume pour les photos), API relayée sous `/api` du
+domaine du site, CI GitHub Actions. Guide pas à pas : [`docs/deploiement.md`](docs/deploiement.md).
+Pas encore de nom de domaine (URL `*.vercel.app`).
 
 Maquette de référence : [`docs/Miam_Planner.pdf`](docs/Miam_Planner.pdf) (bureau 1280px, mobile 390px).
 
@@ -81,8 +83,32 @@ pnpm build                # build shared, puis web, puis api
 pnpm format                # prettier --write
 ```
 
-Variables d'environnement : voir `apps/api/.env.example` (`DATABASE_URL`, `PORT`, `WEB_ORIGIN`)
-et `apps/web/.env.example` (`NEXT_PUBLIC_API_URL`).
+Variables d'environnement : voir `apps/api/.env.example` (`DATABASE_URL`, `PORT`, `WEB_ORIGIN`,
+en production `UPLOADS_DIR`, `TRUST_PROXY`) et `apps/web/.env.example` (`NEXT_PUBLIC_API_URL` en
+dev, `API_PROXY_TARGET` en production).
+
+## Déploiement
+
+Détail et procédure : [`docs/deploiement.md`](docs/deploiement.md).
+
+- **Un seul domaine vu par le navigateur** : `next.config.ts` relaie `/api/*` et `/uploads/*`
+  vers `API_PROXY_TARGET` (URL Railway) ; en production `API_BASE_URL` vaut `""` (URL
+  relative) si `NEXT_PUBLIC_API_URL` n'est pas défini. Le cookie de session appartient donc
+  au domaine du site. `lib/api-server.ts` (Server Components) appelle directement
+  `API_PROXY_TARGET`, une URL relative étant impossible côté serveur. `proxy.ts` exclut
+  `/api` et `/uploads` de sa redirection vers `/connexion` (sinon la connexion elle-même
+  serait redirigée).
+- **API** : `apps/api/Dockerfile` (construit depuis la racine, `pnpm deploy --prod --legacy`
+  → copie autonome avec `shared` compilé ; d'où les champs `files` des `package.json` de
+  `api` et `shared`, `dist/` étant gitignoré). Au démarrage : `prisma migrate deploy` puis
+  le serveur (`prisma` est une dépendance de production pour cela). `railway.json` à la
+  racine (healthcheck `/api/health`). `UPLOADS_DIR` → volume `/data/uploads`.
+  `TRUST_PROXY=true` → IP client lue dans `X-Forwarded-For` (limitation de débit de
+  `/api/auth`).
+- **Vercel** : Root Directory `apps/web`, `apps/web/vercel.json` (install + build de
+  `shared` puis `web`), `ENABLE_EXPERIMENTAL_COREPACK=1` pour la version de pnpm.
+- **CI** : `.github/workflows/ci.yml` (PostgreSQL de service `miam_test`, lint, tests,
+  builds). Déploiement continu assuré par les intégrations GitHub de Vercel et Railway.
 
 ## Modèle de données
 
