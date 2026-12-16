@@ -102,7 +102,10 @@ Détail et procédure : [`docs/deploiement.md`](docs/deploiement.md).
   → copie autonome avec `shared` compilé ; d'où les champs `files` des `package.json` de
   `api` et `shared`, `dist/` étant gitignoré). Au démarrage : `prisma migrate deploy` puis
   le serveur (`prisma` est une dépendance de production pour cela). `railway.json` à la
-  racine (healthcheck `/api/health`). `UPLOADS_DIR` → volume `/data/uploads`.
+  racine (healthcheck `/api/health`). `UPLOADS_DIR` → volume `/data/uploads`. Le volume est
+  monté en **root** par Railway : `docker-entrypoint.sh` démarre en root, crée et donne le
+  dossier à `node`, puis relance migrations + serveur sous `node` (`setpriv`) — un `USER node`
+  dans l'image donnait `EACCES: mkdir '/data/uploads'`.
   `TRUST_PROXY=true` → IP client lue dans `X-Forwarded-For` (limitation de débit de
   `/api/auth`).
 - **Vercel** : Root Directory `apps/web`, `apps/web/vercel.json` (install + build de

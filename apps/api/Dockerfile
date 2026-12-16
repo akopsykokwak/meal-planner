@@ -21,7 +21,9 @@ FROM base AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /prod/api ./
-RUN mkdir -p /data/uploads && chown -R node:node /data /app
-USER node
+COPY --chmod=755 apps/api/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chown -R node:node /app
+# Pas de `USER node` ici : l'entrypoint démarre en root pour préparer le volume des photos
+# (monté en root par l'hébergeur), puis exécute l'API sous `node` (setpriv).
 EXPOSE 4000
-CMD ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && node dist/server.js"]
+ENTRYPOINT ["docker-entrypoint.sh"]
