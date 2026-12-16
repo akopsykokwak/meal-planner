@@ -50,12 +50,13 @@ production (pas de seed).
 
    | Variable | Valeur |
    |---|---|
-   | `API_PROXY_TARGET` | URL publique de l'API Railway (sans `/` final) |
+   | `API_PROXY_TARGET` | URL publique de l'API Railway, ex. `https://miam-api-production.up.railway.app` (`https://` ajouté s'il manque) |
    | `ENABLE_EXPERIMENTAL_COREPACK` | `1` (pnpm à la version du champ `packageManager`) |
 
    Ne **pas** définir `NEXT_PUBLIC_API_URL` : en production, le front appelle `/api/...` en URL
    relative.
-4. Déployer, puis reporter l'URL Vercel dans `WEB_ORIGIN` côté Railway.
+4. Déployer, puis reporter l'URL Vercel dans `WEB_ORIGIN` côté Railway. `API_PROXY_TARGET` est
+   lue **au build** : après l'avoir modifiée, relancer un déploiement Vercel.
 
 ## 3. Nom de domaine (plus tard)
 

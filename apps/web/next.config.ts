@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
+import { API_PROXY_TARGET as apiProxyTarget } from "./lib/api-proxy-target";
 
 // URL publique de l'API (ex. https://miam-api.up.railway.app). Si elle est définie, /api et
 // /uploads sont relayés vers elle : le navigateur ne voit qu'une origine (pas de CORS, cookie
 // de session posé sur le domaine du site).
-const apiProxyTarget = process.env.API_PROXY_TARGET?.replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
   async rewrites() {

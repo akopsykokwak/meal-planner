@@ -100,5 +100,5 @@ Mise en production : site sur Vercel, API et PostgreSQL sur Railway — voir
 
 ## État du projet
 
-V1 complète, plus les comptes utilisateurs, le profil, les statistiques, les notifications et PostgreSQL (voir `CLAUDE.md`). 165 tests
+V1 complète, plus les comptes utilisateurs, le profil, les statistiques, les notifications et PostgreSQL (voir `CLAUDE.md`). 168 tests
 automatisés (logique partagée, API, composants front).
