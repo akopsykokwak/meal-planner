@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/.next
+**/.env
+**/.env.*
+!**/.env.example
+**/coverage
+apps/api/uploads
+apps/api/prisma/*.db
+.git
+docs

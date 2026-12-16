@@ -1,11 +1,11 @@
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
 import Fastify, { type FastifyError } from 'fastify';
 import cors from '@fastify/cors';
 import fastifyStatic from '@fastify/static';
 import multipart from '@fastify/multipart';
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
+import { UPLOADS_DIR } from './lib/uploads.js';
 import { requireAuth } from './plugins/auth.js';
 import { healthRoutes } from './routes/health.js';
 import { authRoutes } from './routes/auth.js';
@@ -17,10 +17,13 @@ import { shoppingListRoutes } from './routes/shopping-list.js';
 import { profileRoutes } from './routes/profile.js';
 import { notificationRoutes } from './routes/notifications.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
 export async function buildApp() {
-  const app = Fastify({ logger: process.env.NODE_ENV !== 'test' });
+  const app = Fastify({
+    logger: process.env.NODE_ENV !== 'test',
+    // Derrière les proxys de Vercel et Railway : l'IP du client (pour la limitation de débit
+    // de /api/auth) est lue dans X-Forwarded-For. Laisser désactivé sans proxy de confiance.
+    trustProxy: process.env.TRUST_PROXY === 'true',
+  });
 
   // Doit être enregistré avant tout plugin/route : Fastify capture une référence au
   // gestionnaire d'erreurs du parent au moment où chaque contexte enfant est créé par
@@ -67,8 +70,9 @@ export async function buildApp() {
     limits: { fileSize: 5 * 1024 * 1024 },
   });
 
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
   await app.register(fastifyStatic, {
-    root: path.join(__dirname, '..', 'uploads'),
+    root: UPLOADS_DIR,
     prefix: '/uploads/',
   });
 

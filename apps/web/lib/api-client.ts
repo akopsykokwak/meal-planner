@@ -16,7 +16,12 @@ import type {
 } from "shared";
 import type { CurrentUser, PlannedMeal, Recipe, ShoppingListItem, Tag, UserNotification } from "./types";
 
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+// En production, par défaut chaîne vide (URL relative) : le site relaie /api et /uploads vers
+// l'API (`API_PROXY_TARGET`, `next.config.ts`), le navigateur reste sur une seule origine et le
+// cookie de session appartient au site.
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL ??
+  (process.env.NODE_ENV === "production" ? "" : "http://localhost:4000");
 
 export function assetUrl(path: string | null): string | null {
   if (!path) return null;
